@@ -476,6 +476,10 @@ window.__characterLoad=function(def){
       if(window.__dmSessApply){var rs=await fetchT(base()+'/dm/sessions.json?_='+Date.now(),{cache:'no-store'},8000);if(rs.ok){var os=await rs.json();window.__dmSessApply(os&&typeof os==='object'?os:{});}}
     }catch(e){}
     try{
+      // NPCs, locations, lore, organisations and notes the DM shared (title only, or title + description). Read-only here.
+      if(window.__dmShareApply){var rh=await fetchT(base()+'/dm/shared.json?_='+Date.now(),{cache:'no-store'},8000);if(rh.ok){var oh=await rh.json();window.__dmShareApply(oh&&typeof oh==='object'?oh:{});}}
+    }catch(e){}
+    try{
       // Events the DM ticked for sync (title, date and notes). Read-only here, kept apart from this sheet's own events.
       if(window.__dmEvApply){var re=await fetchT(base()+'/dm/events.json?_='+Date.now(),{cache:'no-store'},8000);if(re.ok){var oe=await re.json();window.__dmEvApply(oe&&typeof oe==='object'?oe:{});}}
     }catch(e){}finally{dmBusy=false;}
@@ -2544,14 +2548,28 @@ function _mdParseBlocks(text){
 }
 var _mdSrc="";
 var _mdMention=null; // set by <Markdown mentions> for the duration of its render: [{name,lc,ref}] longest first
+function _mdNz(s){return String(s).split("").map(function(c){return c.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\u03c2/g,"\u03c3");}).join("");} // lower-case, accent-blind, final-sigma-blind (Greek ready)
+function _mdGMatch(t,n){ // Greek title match word by word, tolerant of endings (cases/plurals): returns consumed length or -1
+  var nw=n.split(" "),p=0;
+  for(var i=0;i<nw.length;i++){
+    if(i){if(t.charAt(p)!==" ")return -1;p++;}
+    var mt=/^[^\s.,;:!?\u2026\u00bb\u00ab"'()\[\]]+/.exec(t.slice(p));if(!mt)return -1;
+    var w=mt[0],v=nw[i];
+    if(w!==v){var k=0;while(k<w.length&&k<v.length&&w.charAt(k)===v.charAt(k))k++;if(k<Math.max(3,Math.max(w.length,v.length)-3))return -1;}
+    p+=w.length;
+  }
+  return p;
+}
 function _mdFindMention(cand,bracket){
-  var lc=cand.toLowerCase();
+  var lc=_mdNz(cand);
   for(var i=0;i<_mdMention.length;i++){
     var m=_mdMention[i];
-    if(bracket){if(m.lc===lc.trim()) return {m:m,len:cand.length};}
+    var gr=/[\u0370-\u03ff]/.test(m.lc);
+    if(bracket){if(m.lc===lc.trim()) return {m:m,len:cand.length};if(gr&&_mdGMatch(lc.trim(),m.lc)===lc.trim().length) return {m:m,len:cand.length,d:cand.trim()};}
+    else if(gr&&_mdGMatch(lc,m.lc)>0){var gl=_mdGMatch(lc,m.lc);return {m:m,len:gl,d:cand.slice(0,gl)};}
     else if(lc.indexOf(m.lc)===0){
       var nx=lc.charAt(m.lc.length);
-      if(!nx||!/[a-z0-9]/.test(nx)) return {m:m,len:m.lc.length};
+      if(!nx||!(/[\u0370-\u03ff]/.test(m.lc)?/[a-z0-9]/:/[a-z0-9\u0370-\u03ff]/).test(nx)) return {m:m,len:m.lc.length};
     }
   }
   return null;
@@ -2585,7 +2603,7 @@ function _mdInline(text){
     var mConsumed=0;
     if(bestPat.t==="m"){
       var br=best[1]!=null,hit=_mdFindMention(br?best[1]:best[2],br);
-      if(hit){out.push({t:"m",v:hit.m.name,ref:hit.m.ref});mConsumed=br?best[0].length:1+hit.len;}
+      if(hit){out.push({t:"m",v:hit.d||hit.m.name,ref:hit.m.ref,it:hit.m.it});mConsumed=br?best[0].length:1+hit.len;}
       else{out.push({t:"text",v:"@"});mConsumed=1;}
     }
     var consumedLen=bestPat.t==="m"?mConsumed:(bestPat.t==="ig")?(best[0].length-(best[1]?best[1].length:0)):best[0].length;
@@ -2650,7 +2668,7 @@ function _mdRenderInline(tokens,kp){
       return <em key={key}>{_mdRenderInline(tok.children,key)}</em>;
     }
     if(tok.t==="bi") return <strong key={key}><em>{_mdRenderInline(tok.children,key)}</em></strong>;
-    if(tok.t==="m") return <span key={key} className="jlink" title={"Go to "+tok.v} onClick={function(e){e.stopPropagation();if(window.__jnGo)window.__jnGo(tok.ref);}}>{tok.v}</span>;
+    if(tok.t==="m") return <span key={key} className="jlink" title={"Open "+tok.v} onClick={function(e){e.stopPropagation();if(window.__jnPeek)window.__jnPeek(tok.ref,tok.it);else if(window.__jnGo)window.__jnGo(tok.ref);}}>{tok.v}</span>;
     if(tok.t==="a") return <a key={key} href={tok.href} target="_blank" rel="noopener noreferrer" onClick={function(e){e.stopPropagation();}} style={{color:"var(--arcane-g)",textDecoration:"underline"}}>{tok.v}</a>;
     return null;
   });
@@ -4976,18 +4994,23 @@ function JournalEntry({cfg,it,i,k,ed,onUpd,onDel,onToggle,dflt}){
       {open&&<EditPencil on={isEd} onClick={function(){ed.toggle(k);}} />}
       <button className="db" onClick={function(e){e.stopPropagation();onDel();}}>x</button>
     </div>
-    {!open&&<div style={{fontFamily:"'EB Garamond',serif",fontSize:13,fontStyle:"italic",color:"rgba(232,213,176,0.76)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",padding:"4px 2px 0 42px"}}>{_jPreview(body)||"(no notes yet)"}</div>}
+    {!open&&<div style={{fontFamily:"'EB Garamond',serif",fontSize:13,fontStyle:"italic",color:"rgba(232,213,176,0.76)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",padding:"4px 2px 0 42px"}}>{_jPreview(body)||(it.dm&&it.ds!=null?_jPreview(it.ds):"")||"(no notes yet)"}</div>}
     {open&&<div style={{marginTop:8,paddingLeft:42}}>
+      {it.dm&&!cfg.session&&<div style={{fontFamily:"'EB Garamond',serif",fontSize:12,fontStyle:"italic",color:"rgba(200,175,250,0.93)",marginBottom:6}}>{"Shared by the DM. You can't change the title"+(cfg.s?", the "+(cfg.dispo?"role":"role / region"):"")+(it.ds!=null?" or the description.":".")+" Your own notes"+(cfg.dispo?" and disposition":"")+" are yours."}</div>}
+      {it.dm&&it.ds!=null&&<div data-dmtext="1" style={{marginBottom:8,padding:"6px 10px",background:"rgba(123,79,207,.1)",borderLeft:"2px solid rgba(184,154,240,.5)"}}>
+        <div style={{fontFamily:"'Cinzel',serif",fontSize:8,letterSpacing:1.5,textTransform:"uppercase",color:"rgb(184,154,240)",marginBottom:3}}>From the DM</div>
+        {String(it.ds).trim()?<div style={{fontFamily:"'EB Garamond',serif",fontSize:14,lineHeight:1.5,color:"var(--parch)"}}><Markdown text={it.ds} mentions /></div>:<div style={{fontFamily:"'EB Garamond',serif",fontSize:13,fontStyle:"italic",color:"rgba(232,213,176,0.76)"}}>No description yet.</div>}
+      </div>}
       {isEd
         ?<div>
-          {cfg.s&&<input className="fi" value={it[cfg.s]||""} onChange={function(e){onUpd(cfg.s,e.target.value);}} placeholder={cfg.sp} style={{marginBottom:6}} />}
+          {cfg.s&&!it.dm&&<input className="fi" value={it[cfg.s]||""} onChange={function(e){onUpd(cfg.s,e.target.value);}} placeholder={cfg.sp} style={{marginBottom:6}} />}
           {cfg.session&&<div style={{display:"flex",gap:8,marginBottom:6,flexWrap:"wrap"}}>
             <input className="fi" type="number" min="0" value={it.sn==null?"":it.sn} onChange={function(e){onUpd("sn",e.target.value);}} placeholder="Session #" disabled={!!it.dm} style={{width:96,flex:"0 0 96px"}} />
             <input className="fi" type="date" value={it.dt||""} onChange={function(e){onUpd("dt",e.target.value);}} style={{width:150,flex:"0 0 150px"}} />
           </div>}
           {cfg.ev&&window.__cal&&<CalEventFields it={it} onUpd={onUpd} />}
           {cfg.session&&window.__cal&&!it.dm&&<CalSessionFields it={it} onUpd={onUpd} />}
-          {cfg.session&&it.dm&&<div style={{fontFamily:"'EB Garamond',serif",fontSize:12,fontStyle:"italic",color:"rgba(200,175,250,0.93)",marginBottom:6}}>Title, number and in-world dates come from the DM. The notes below are yours.</div>}
+          {cfg.session&&it.dm&&<div style={{fontFamily:"'EB Garamond',serif",fontSize:12,fontStyle:"italic",color:"rgba(200,175,250,0.93)",marginBottom:6}}>{(it.ds!=null?"Title, number, in-world dates and the description come from the DM. Your own notes are below.":"Title, number and in-world dates come from the DM. Your own notes are below.")}</div>}
           {cfg.dispo&&<div style={{display:"flex",gap:6,marginBottom:6,flexWrap:"wrap"}}>
             {["ally","enemy","neutral"].map(function(d){var a=dispo===d,D=_J_DISPO[d];
               return <span key={d} onClick={function(){onUpd("ty",d);}} style={{cursor:"pointer",fontFamily:"'Cinzel',serif",fontSize:9,letterSpacing:1.5,textTransform:"uppercase",padding:"3px 10px",borderRadius:9,userSelect:"none",background:a?D.bg:"rgba(0,0,0,.2)",border:"1px solid "+(a?D.bd:"rgba(201,150,42,.15)"),color:a?D.c:"rgba(232,213,176,0.76)"}}>{d}</span>;})}
@@ -5005,6 +5028,11 @@ function JournalEntry({cfg,it,i,k,ed,onUpd,onDel,onToggle,dflt}){
 function JournalSection({cfg,listKey,items,pred,onUpd,onDel,onToggle,onAdd,extraTop,extraRows,ghosts}){
   const ed=useEditSet();
   const [flt,setFlt]=React.useState("all");
+  const [sm,setSm0]=React.useState(function(){try{return localStorage.getItem("jsort_"+listKey)||"added";}catch(e){return "added";}});
+  const setSm=function(v){setSm0(v);try{localStorage.setItem("jsort_"+listKey,v);}catch(e){}};
+  var sortable=!!cfg.share&&!cfg.session&&!cfg.ev;
+  var hasDm=(items||[]).some(function(it){return it&&it.dm;});
+  var sMode=sortable?((sm==="dm"&&!hasDm)||(sm==="dispo"&&!cfg.dispo)?"added":sm):"added";
   var rows=(items||[]).map(function(it,i){return {it:it,i:i};});
   var counts={ally:0,enemy:0,neutral:0};
   if(cfg.dispo) rows.forEach(function(x){var d=_J_DISPO[x.it.ty]?x.it.ty:"neutral";counts[d]++;});
@@ -5014,6 +5042,13 @@ function JournalSection({cfg,listKey,items,pred,onUpd,onDel,onToggle,onAdd,extra
     if(pa!==pb) return pb-pa;
     if(cfg.cmp) return cfg.cmp(a,b);
     if(cfg.session){var na=parseFloat(a.it.sn),nb=parseFloat(b.it.sn);na=isNaN(na)?-1:na;nb=isNaN(nb)?-1:nb;if(na!==nb) return nb-na;return b.i-a.i;}
+    if(sortable&&sMode!=="added"){
+      var ta=String(a.it[cfg.t]||"").trim(),tb=String(b.it[cfg.t]||"").trim();
+      if(sMode==="az"){if(!ta!==!tb)return ta?-1:1;return ta.localeCompare(tb,undefined,{sensitivity:"base",numeric:true})||a.i-b.i;}
+      if(sMode==="new")return b.i-a.i;
+      if(sMode==="dm"){var da=a.it.dm?0:1,db=b.it.dm?0:1;if(da!==db)return da-db;return a.i-b.i;}
+      if(sMode==="dispo"){var O={ally:0,neutral:1,enemy:2},oa=O[_J_DISPO[a.it.ty]?a.it.ty:"neutral"],ob=O[_J_DISPO[b.it.ty]?b.it.ty:"neutral"];if(oa!==ob)return oa-ob;return a.i-b.i;}
+    }
     return a.i-b.i;
   });
   var chip=function(key,label,n,col){var a=flt===key;
@@ -5041,6 +5076,16 @@ function JournalSection({cfg,listKey,items,pred,onUpd,onDel,onToggle,onAdd,extra
   var empty=(items||[]).length===0&&ex.length===0&&!(ghosts&&ghosts.length);
   return <div>
     {extraTop}
+    {sortable&&!empty&&rows.length>1&&<div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
+      <label htmlFor={"jsort-"+listKey} style={{fontFamily:"'Cinzel',serif",fontSize:9,letterSpacing:1.5,textTransform:"uppercase",color:"rgba(235,195,100,0.92)"}}>Sort</label>
+      <select id={"jsort-"+listKey} value={sMode} onChange={function(e){setSm(e.target.value);}} style={{background:"rgba(0,0,0,.35)",border:"1px solid rgba(201,150,42,.3)",borderRadius:2,color:"var(--gold-l)",fontFamily:"'Cinzel',serif",fontSize:10,letterSpacing:1,padding:"4px 8px",cursor:"pointer",outline:"none"}}>
+        <option value="added" style={{background:"#1a1208"}}>Order added</option>
+        <option value="az" style={{background:"#1a1208"}}>A to Z</option>
+        <option value="new" style={{background:"#1a1208"}}>Newest first</option>
+        {hasDm&&<option value="dm" style={{background:"#1a1208"}}>Shared by DM first</option>}
+        {cfg.dispo&&<option value="dispo" style={{background:"#1a1208"}}>By disposition</option>}
+      </select>
+    </div>}
     {cfg.dispo&&!empty&&<div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:12}}>
       {chip("all","All",rows.length,null)}{chip("ally","Allies",counts.ally,_J_DISPO.ally)}{chip("enemy","Enemies",counts.enemy,_J_DISPO.enemy)}{chip("neutral","Neutral",counts.neutral,_J_DISPO.neutral)}
     </div>}
@@ -5072,12 +5117,12 @@ function JournalSection({cfg,listKey,items,pred,onUpd,onDel,onToggle,onAdd,extra
   </div>;
 }
 var _JCFG={
-  npc:{icon:"user",color:"rgba(200,175,250,0.91)",t:"nm",tp:"Name...",s:"rl",sp:"Role / Relation...",b:"nt",bp:"Notes... (markdown supported)",single:"NPC",dispo:true,addLabel:"+ Add NPC",empty:"No NPCs yet. Add the people your character meets."},
-  locations:{icon:"pin",color:"rgba(130,230,225,0.88)",t:"nm",tp:"Location name...",s:"rg",sp:"Region / Type...",b:"nt",bp:"Notes... (markdown supported)",single:"location",addLabel:"+ Add Location",empty:"No locations yet. Record the places you have been."},
-  lore:{icon:"book",color:"rgba(235,195,100,0.88)",t:"ti",tp:"Title or subject...",b:"tx",bp:"Lore, history, world details... (markdown supported)",single:"lore entry",addLabel:"+ Add Lore",empty:"No lore yet. Keep the history and secrets you uncover."},
-  factions:{icon:"shield",color:"rgba(255,165,145,0.91)",t:"nm",tp:"Faction name...",s:"rl",sp:"Relation / Rank...",b:"nt",bp:"Notes... (markdown supported)",single:"faction",addLabel:"+ Add Faction",empty:"No organisations yet. Track the guilds, orders and factions you meet."},
+  npc:{share:true,icon:"user",color:"rgba(200,175,250,0.91)",t:"nm",tp:"Name...",s:"rl",sp:"Role / Relation...",b:"nt",bp:"Notes... (markdown supported)",single:"NPC",dispo:true,addLabel:"+ Add NPC",empty:"No NPCs yet. Add the people your character meets."},
+  locations:{share:true,icon:"pin",color:"rgba(130,230,225,0.88)",t:"nm",tp:"Location name...",s:"rg",sp:"Region / Type...",b:"nt",bp:"Notes... (markdown supported)",single:"location",addLabel:"+ Add Location",empty:"No locations yet. Record the places you have been."},
+  lore:{share:true,icon:"book",color:"rgba(235,195,100,0.88)",t:"ti",tp:"Title or subject...",b:"tx",bp:"Lore, history, world details... (markdown supported)",single:"lore entry",addLabel:"+ Add Lore",empty:"No lore yet. Keep the history and secrets you uncover."},
+  factions:{share:true,icon:"shield",color:"rgba(255,165,145,0.91)",t:"nm",tp:"Faction name...",s:"rl",sp:"Relation / Rank...",b:"nt",bp:"Notes... (markdown supported)",single:"faction",addLabel:"+ Add Faction",empty:"No organisations yet. Track the guilds, orders and factions you meet."},
   nt1:{icon:"quill",color:"rgba(200,175,250,0.91)",t:"ti",tp:"Session title...",b:"tx",bp:"What happened this session... (markdown supported)",single:"note",session:true,addLabel:"+ Add Session Note",empty:"No sessions yet. Add one to start your campaign log."},
-  nt3:{icon:"note",color:"rgba(130,230,225,0.85)",t:"ti",tp:"Title or topic...",b:"tx",bp:"Notes... (markdown supported)",single:"note",addLabel:"+ Add Note",empty:"No notes yet."},
+  nt3:{share:true,icon:"note",color:"rgba(130,230,225,0.85)",t:"ti",tp:"Title or topic...",b:"tx",bp:"Notes... (markdown supported)",single:"note",addLabel:"+ Add Note",empty:"No notes yet."},
   ev:{icon:"cal",color:"rgba(140,225,160,0.88)",t:"ti",tp:"Event title...",b:"tx",bp:"What happened... (markdown supported)",single:"event",ev:true,timeline:true,addLabel:"+ Add Event",empty:"No events yet. Log what happened and when; sessions with an in-world date appear here too.",
     cmp:function(a,b){var K=window.__cal?window.__cal.key:null,ka=K?K(a.it):0,kb=K?K(b.it):0;if(ka!==kb){if(ka===Infinity)return 1;if(kb===Infinity)return -1;return ka>kb?-1:1;}return b.i-a.i;}},
   cs:{icon:"note",color:"rgba(200,175,250,0.89)",t:"ti",tp:"Title or topic...",b:"tx",bp:"Notes... (markdown supported)",single:"entry",addLabel:"+ Add Entry",empty:"Nothing here yet."}
@@ -5372,7 +5417,7 @@ function Page4({c,s}){
   // Names that @mentions can link to (rebuilt every render; read by <Markdown mentions> and the @ picker)
   (function(){
     var L=[],seen={};
-    var add=function(arr,field,sec,label,listKey,csid){(arr||[]).forEach(function(x,i){var nm=((x&&x[field])||"").trim();if(!nm) return;var lc=nm.toLowerCase();if(seen[lc]) return;seen[lc]=1;L.push({name:nm,lc:lc,ref:{sec:sec,i:i,label:label,lk:listKey,csid:csid}});});};
+    var add=function(arr,field,sec,label,listKey,csid){(arr||[]).forEach(function(x,i){var nm=((x&&x[field])||"").trim();if(!nm) return;var lc=_mdNz(nm);if(seen[lc]) return;seen[lc]=1;L.push({name:nm,lc:lc,it:x,ref:{sec:sec,i:i,label:label,lk:listKey,csid:csid}});});};
     add(c.npc,"nm","npc","NPC","npc");add(c.locations,"nm","locations","Place","locations");add(c.lore,"ti","lore","Lore","lore");
     add(c.factions,"nm","factions","Org","factions");add(c.nt1,"ti","nt1","Session","nt1");add(c.nt3,"ti","nt3","Note","nt3");
     (c.customSections||[]).forEach(function(cs){add(cs.items,"ti","cs:"+cs.id,cs.name||"Note","cs"+cs.id,cs.id);});
@@ -5464,7 +5509,7 @@ function Page4({c,s}){
           <SectionRail accent="184,154,240" label={pr[1]} onExpand={()=>setAllDesc(key,true)} onCollapse={()=>setAllDesc(key,false)} />
           <div className="sh"><JIcon name={cfg.icon} size={15} /> {pr[1]}</div>
           <JournalSection cfg={cfg} listKey={key} items={c[key]} pred={function(it){return jPred(it);}}
-            onUpd={(i,f,v)=>ui(key,i,f,v)} onDel={(i)=>{var it0=(c[key]||[])[i];if(key==="nt1"&&it0&&it0.dm&&it0.sid)s("dmSessHide",function(p){return (p||[]).concat([it0.sid]);});di(key,i);}} onToggle={(i)=>toggleDesc(key,i)}
+            onUpd={(i,f,v)=>ui(key,i,f,v)} onDel={(i)=>{var it0=(c[key]||[])[i];if(it0&&it0.dm&&it0.sid)s("dmSessHide",function(p){return (p||[]).concat([it0.sid]);});di(key,i);}} onToggle={(i)=>toggleDesc(key,i)}
             extraTop={key==="nt1"?<SessionQuickNote items={c.nt1} onAppend={quickSession} />:null}
             onAdd={function(items,ed){
               if(key==="nt1"){
@@ -7168,6 +7213,47 @@ function GlossPopHost(){
     </div>
   </div>;
 }
+// Peek window for @mentions: shows the linked note in a pop-up (like glossary terms). "Take me there" jumps to it and opens it for editing.
+function NotePeekHost(){
+  const [st,setSt]=React.useState([]);
+  window.__jnPeek=function(ref,it){setSt(function(p){return p.concat([{ref:ref,it:it||{}}]);});};
+  React.useEffect(function(){if(!st.length)return;var h=function(e){if(e.key==="Escape")setSt([]);};document.addEventListener("keydown",h);return function(){document.removeEventListener("keydown",h);};},[st.length]);
+  if(!st.length)return null;
+  var cur=st[st.length-1],ref=cur.ref,it=cur.it;
+  var cfg=_JCFG[ref.sec]||{t:"ti",b:"tx"};
+  var title=String(it[cfg.t]||"").trim()||"(untitled)";
+  var sub=cfg.s?String(it[cfg.s]||"").trim():"";
+  var body=String(it[cfg.b]||"");
+  var disp=cfg.dispo&&_J_DISPO[it.ty]?_J_DISPO[it.ty]:null;
+  var H="'Cinzel',serif",G="'EB Garamond',serif";
+  var btn={cursor:"pointer",fontFamily:H,fontSize:10,letterSpacing:1,textTransform:"uppercase",color:"var(--gold-l)",border:"1px solid rgba(201,150,42,.5)",background:"rgba(201,150,42,.1)",borderRadius:3,padding:"8px 14px",whiteSpace:"nowrap"};
+  return <div onClick={function(){setSt([]);}} style={{position:"fixed",inset:0,height:"100dvh",background:"rgba(0,0,0,.72)",zIndex:100020,display:"flex",alignItems:"center",justifyContent:"center",padding:16,boxSizing:"border-box"}}>
+    <div role="dialog" aria-modal="true" aria-label={title} onClick={function(e){e.stopPropagation();}} style={{background:"#1a1410",border:"1px solid rgba(201,150,42,.5)",borderRadius:4,padding:"16px 18px",maxWidth:480,width:"100%",maxHeight:"100%",overflowY:"auto",boxSizing:"border-box",color:"var(--parch)"}}>
+      <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap",marginBottom:2}}>
+        <span style={{fontFamily:H,fontSize:9,letterSpacing:1.5,textTransform:"uppercase",color:"rgba(200,175,250,0.97)",border:"1px solid rgba(184,154,240,.4)",borderRadius:9,padding:"1px 8px"}}>{ref.label||"Note"}</span>
+        {ref.sec==="nt1"&&it.sn!=null&&String(it.sn)!==""&&<span style={{fontFamily:H,fontSize:9,letterSpacing:1.5,textTransform:"uppercase",color:"rgba(235,195,100,0.92)"}}>{"Session "+it.sn}</span>}
+        {disp&&<span style={{fontFamily:H,fontSize:9,letterSpacing:1.5,textTransform:"uppercase",padding:"1px 8px",borderRadius:9,background:disp.bg,border:"1px solid "+disp.bd,color:disp.c}}>{it.ty}</span>}
+      </div>
+      <div style={{fontFamily:H,fontSize:17,fontWeight:700,color:"var(--gold-l)",margin:"4px 0 2px"}}>{title}</div>
+      {sub&&<div style={{fontFamily:G,fontSize:14,fontStyle:"italic",color:"rgba(232,213,176,0.9)",marginBottom:6}}>{sub}</div>}
+      {it.ds!=null&&String(it.ds).trim()&&<div style={{margin:"6px 0 8px",padding:"6px 10px",background:"rgba(123,79,207,.1)",borderLeft:"2px solid rgba(184,154,240,.5)"}}>
+        <div style={{fontFamily:H,fontSize:8,letterSpacing:1.5,textTransform:"uppercase",color:"rgb(184,154,240)",marginBottom:3}}>From the DM</div>
+        <div style={{fontFamily:G,fontSize:14,lineHeight:1.5}}><Markdown text={it.ds} mentions /></div>
+      </div>}
+      {body.trim()?<div style={{fontFamily:G,fontSize:14,lineHeight:1.5,margin:"6px 0 4px"}}><Markdown text={body} mentions /></div>:(!(it.ds!=null&&String(it.ds).trim())&&<div style={{fontFamily:G,fontSize:13,fontStyle:"italic",color:"rgba(232,213,176,0.78)",margin:"6px 0 4px"}}>No notes yet.</div>)}
+      <div style={{display:"flex",gap:8,marginTop:14,justifyContent:"flex-end",flexWrap:"wrap"}}>
+        {st.length>1&&<button type="button" style={btn} onClick={function(){setSt(function(p){return p.slice(0,-1);});}}>Back</button>}
+        <button type="button" style={btn} onClick={function(){setSt([]);}}>Close</button>
+        <button type="button" style={Object.assign({},btn,{background:"rgba(201,150,42,.22)"})} onClick={function(){setSt([]);if(window.__jnGo)window.__jnGo(ref);}}>Take me there</button>
+      </div>
+    </div>
+  </div>;
+}
+function _peekMount(){
+  if(window.__peekHost)return;
+  try{var d=document.createElement("div");document.body.appendChild(d);window.__peekHost=ReactDOM.createRoot(d);window.__peekHost.render(<NotePeekHost />);}catch(e){}
+}
+setTimeout(_peekMount,0);
 function _glossMount(){
   if(window.__glossHost)return;
   try{
@@ -16548,9 +16634,10 @@ function _dmSessMerge(list,items,hide){
   var ch=false,have={},out=list.map(function(it){
     if(!it||!it.sid)return it;
     have[it.sid]=1;var d=items[it.sid];
-    if(!d){if(it.dm){ch=true;var n=Object.assign({},it);delete n.dm;return n;}return it;}
+    if(!d){if(it.dm){ch=true;var n=Object.assign({},it);delete n.dm;delete n.ds;return n;}return it;}
     if(hide.indexOf(it.sid)>=0)return it;
     var n2=Object.assign({},it,{dm:true,ti:d.ti||"",sn:d.sn==null?"":d.sn});
+    if(d.ds!=null)n2.ds=d.ds;else delete n2.ds;
     if(d.cs)n2.cs=d.cs;else delete n2.cs;
     if(d.ce)n2.ce=d.ce;else delete n2.ce;
     if(JSON.stringify(n2)!==JSON.stringify(it)){ch=true;return n2;}
@@ -16558,7 +16645,33 @@ function _dmSessMerge(list,items,hide){
   });
   Object.keys(items).forEach(function(sid){
     if(have[sid]||hide.indexOf(sid)>=0)return;var d=items[sid];if(!d)return;
-    var n={ti:d.ti||"",sn:d.sn==null?"":d.sn,tx:"",dm:true,sid:sid,showDesc:true};if(d.cs)n.cs=d.cs;if(d.ce)n.ce=d.ce;out.push(n);ch=true;
+    var n={ti:d.ti||"",sn:d.sn==null?"":d.sn,tx:"",dm:true,sid:sid,showDesc:true};if(d.ds!=null)n.ds=d.ds;if(d.cs)n.cs=d.cs;if(d.ce)n.ce=d.ce;out.push(n);ch=true;
+  });
+  return ch?out:null;
+}
+// NPCs, locations, lore, organisations and notes the DM shared. They sit in the same lists as the player's own entries, marked dm:true.
+// The title and role/region (basic info) and the description ds (all info) are the DM's and read-only; the player's own notes and disposition are never touched.
+var _DM_SHARE_KEYS=["npc","locations","lore","factions","nt3"];
+function _dmShareMerge(list,items,key,hide){
+  var cfg=_JCFG[key];list=Array.isArray(list)?list:[];items=items||{};hide=hide||[];
+  var mine={};Object.keys(items).forEach(function(sid){var d=items[sid];if(d&&d.k===key)mine[sid]=d;});
+  var ch=false,have={},out=list.map(function(it){
+    if(!it||!it.sid)return it;
+    have[it.sid]=1;var d=mine[it.sid];
+    if(!d){if(it.dm){ch=true;var n=Object.assign({},it);delete n.dm;delete n.ds;if(cfg.s)delete n[cfg.s];return n;}return it;}
+    if(hide.indexOf(it.sid)>=0)return it;
+    var n2=Object.assign({},it,{dm:true});n2[cfg.t]=d.ti||"";
+    if(cfg.s)n2[cfg.s]=d.sb||"";
+    if(d.ds!=null)n2.ds=d.ds;else delete n2.ds;
+    if(JSON.stringify(n2)!==JSON.stringify(it)){ch=true;return n2;}
+    return it;
+  });
+  Object.keys(mine).forEach(function(sid){
+    if(have[sid]||hide.indexOf(sid)>=0)return;var d=mine[sid];
+    var n={dm:true,sid:sid,showDesc:false};n[cfg.t]=d.ti||"";n[cfg.b]="";
+    if(cfg.s)n[cfg.s]=d.sb||"";
+    if(d.ds!=null)n.ds=d.ds;
+    out.push(n);ch=true;
   });
   return ch?out:null;
 }
@@ -17206,6 +17319,14 @@ function App(){
     if(!_dmSessMerge(cur.nt1,items,cur.dmSessHide))return;
     s("nt1",function(prev){return _dmSessMerge(prev,items,cLatest.current.dmSessHide)||prev;});
   };
+  window.__dmShareApply=function(o){
+    var items=(o&&o.items&&typeof o.items==='object')?o.items:{};
+    _DM_SHARE_KEYS.forEach(function(key){
+      var cur=cLatest.current;
+      if(!_dmShareMerge(cur[key],items,key,cur.dmSessHide))return;
+      s(key,function(prev){return _dmShareMerge(prev,items,key,cLatest.current.dmSessHide)||prev;});
+    });
+  };
   window.__dmEvApply=function(o){
     var items=(o&&o.items&&typeof o.items==='object')?o.items:{},list=Object.keys(items).sort().map(function(k){var d=items[k]||{};return {sid:k,ti:d.ti||"",tx:d.tx||"",y:d.y,p:d.p,d:d.d,h:d.h,mi:d.mi};});
     var cur=cLatest.current.dmEvents||[];if(JSON.stringify(cur)===JSON.stringify(list))return;
@@ -17418,7 +17539,7 @@ function App(){
 
 const _root=ReactDOM.createRoot(document.getElementById("root"));_root.render(React.createElement(App));
 </script>
-<div style="text-align:center;padding:18px 0 10px;font-family:'Cinzel',serif;font-size:10px;letter-spacing:2px;color:rgba(235,195,100,0.84);user-select:none">D&D 5e Character Record · v4.2.0</div>
+<div style="text-align:center;padding:18px 0 10px;font-family:'Cinzel',serif;font-size:10px;letter-spacing:2px;color:rgba(235,195,100,0.84);user-select:none">D&D 5e Character Record · v4.5.2</div>
 
 </script>
 </body>
