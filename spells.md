@@ -1128,6 +1128,7 @@ With these words, I bid you welcome, dear reader, to the pages of this spellbook
   - #### [{{ Tsunami}}{{ 340}}](#p340)
   - #### [{{ Wildfire}}{{ 340}}](#p340)
 - ### [{{ 9th Level Spells}}{{ 341}}](#p341)
+  - #### [{{ Arcane Disjunction}}{{ 341}}](#p341)
   - #### [{{ Arcanist's Reflection}}{{ 341}}](#p341)
   - #### [{{ Astral Projection}}{{ 342}}](#p342)
   - #### [{{ Blackhole}}{{ 342}}](#p342)
@@ -1142,6 +1143,7 @@ With these words, I bid you welcome, dear reader, to the pages of this spellbook
   - #### [{{ Hindsight}}{{ 345}}](#p345)
   - #### [{{ Identity Curse}}{{ 345}}](#p345)
   - #### [{{ Imprisonment}}{{ 346}}](#p346)
+  - #### [{{ Invoke Magic}}{{ 346}}](#p346)
   - #### [{{ Invulnerability}}{{ 346}}](#p346)
   - #### [{{ Manipulate Fate}}{{ 347}}](#p347)
   - #### [{{ Mass Heal}}{{ 347}}](#p347)
@@ -3996,6 +3998,7 @@ On a turn, you can expend only one spell slot to cast a spell. This rule means y
 - [{{ Wildfire}}{{ 340}}](#p340)
 :
 - **9th Level Spells**
+- [{{ Arcane Disjunction}}{{ 341}}](#p341)
 - [{{ Arcanist's Reflection}}{{ 341}}](#p341)
 - [{{ Astral Projection}}{{ 342}}](#p342)
 - [{{ Blackhole}}{{ 342}}](#p342)
@@ -4004,6 +4007,7 @@ On a turn, you can expend only one spell slot to cast a spell. This rule means y
 - [{{ Form of the Elements}}{{ 344}}](#p344)
 - [{{ Frostfell}}{{ 344}}](#p344)
 - [{{ Gate}}{{ 344}}](#p344)
+- [{{ Invoke Magic}}{{ 346}}](#p346)
 - [{{ Invulnerability}}{{ 346}}](#p346)
 - [{{ Manipulate Fate}}{{ 347}}](#p347)
 - [{{ Mass Polymorph}}{{ 347}}](#p347)
@@ -4666,6 +4670,7 @@ On a turn, you can expend only one spell slot to cast a spell. This rule means y
 - [{{ Heart Of Darkness}}{{ 345}}](#p345)
 - [{{ Identity Curse}}{{ 345}}](#p345)
 - [{{ Imprisonment}}{{ 346}}](#p346)
+- [{{ Invoke Magic}}{{ 346}}](#p346)
 - [{{ Invulnerability}}{{ 346}}](#p346)
 - [{{ Paradox}}{{ 348}}](#p348)
 - [{{ Power Word: Kill}}{{ 348}}](#p348)
@@ -5408,6 +5413,7 @@ On a turn, you can expend only one spell slot to cast a spell. This rule means y
 - [{{ Wildfire}}{{ 340}}](#p340)
 :
 - **9th Level Spells**
+- [{{ Arcane Disjunction}}{{ 341}}](#p341)
 - [{{ Arcanist's Reflection}}{{ 341}}](#p341)
 - [{{ Astral Projection}}{{ 342}}](#p342)
 - [{{ Blackhole}}{{ 342}}](#p342)
@@ -5422,6 +5428,7 @@ On a turn, you can expend only one spell slot to cast a spell. This rule means y
 - [{{ Hindsight}}{{ 345}}](#p345)
 - [{{ Identity Curse}}{{ 345}}](#p345)
 - [{{ Imprisonment}}{{ 346}}](#p346)
+- [{{ Invoke Magic}}{{ 346}}](#p346)
 - [{{ Invulnerability}}{{ 346}}](#p346)
 - [{{ Manipulate Fate}}{{ 347}}](#p347)
 - [{{ Mass Polymorph}}{{ 347}}](#p347)
@@ -22706,8 +22713,28 @@ When the wildfire appears, each creature in it makes a Dexterity saving throw. A
 {{decal5}}
 
 # 9th Level Spells
-\column
-:::::::::::::::
+
+#### Arcane Disjunction
+*9th-level Abjuration*  
+**Classes:** Sorcerer, Wizard  
+**Casting Time:** Action  
+**Range:** Self (40-foot Emanation)  
+**Components:** V, S, M (a pinch of powdered lodestone, a shard from a destroyed magic item, and a diamond worth 5,000+ GP, which the spell consumes)  
+**Duration:** Instantaneous  
+
+You speak a word of unmaking, and a wave of raw antimagic bursts outward from you, tearing the Weave into loose threads.
+
+**Spells and Magical Effects.** Every spell and magical effect in the Emanation ends, with no ability check required. This includes spells of any level, the effects of traps and magical terrain, and permanent effects such as *Wall of Force*. A creature or object that exists only because of an ending spell, such as a conjured creature or a summoned object, vanishes. The spell doesn't affect creatures that are magical by nature, such as a dragon or a fey, nor does it end a magical effect on you or on an object you are wearing or carrying.
+
+**Magic Items.** Each magic item in the Emanation that isn't worn or carried by you permanently loses its magic, as follows.
+
+- An item that isn't worn or carried by a creature loses its magic automatically.
+- A creature wearing or carrying a magic item must make a Charisma saving throw for it. On a failed save, the item loses its magic. On a successful save, the item is unaffected. The creature has Advantage on the save if the item is Legendary.
+
+An affected item becomes a mundane item of its kind. A potion becomes plain water, a scroll becomes blank parchment, a +1 sword becomes a sword, and a Cursed item no longer carries its curse. This loss can't be undone except by the *Wish* spell or divine intervention.
+
+**Artifacts.** An Artifact in the Emanation is unaffected unless you roll a d100 and get a 20 or lower. In that case, the Artifact's magic is unmade and the item is destroyed. When you destroy an Artifact this way, you must succeed on a DC 20 Charisma saving throw or permanently lose the ability to cast spells. Only the *Wish* spell, or the direct intervention of a deity, can restore it.
+
 #### Arcanist's Reflection
 *9th-level Abjuration*  
 **Classes:** Sorcerer, Warlock, Wizard  
@@ -22718,7 +22745,7 @@ When the wildfire appears, each creature in it makes a Dexterity saving throw. A
 
 When you cast this spell, you surround yourself with an iridescent lattice of arcane energy that captures and inverts magical forces. For the duration, you have advantage on saving throws against spells and other magical effects, and you have resistance to damage from spells.
 
-While the spell lasts, whenever you succeed on a saving throw against a spell of 8th level or lower, you can use your reaction to negate the spell entirely and reflect it back at the caster. The reflected spell targets the original caster as if they had cast it at themselves. If the spell has an area of effect, you choose the new point of origin or area, which must include the original caster. The caster must make a saving throw against the reflected spell using their own spell save DC. The spell uses the original caster's spellcasting ability modifier for any attack rolls or other effects that depend on the caster's ability modifier.
+While the spell lasts, whenever you succeed on a saving throw against a spell of 8th level or lower, you can use your reaction to negate the spell entirely and reflect it back at the caster. The reflected spell targets the original caster as if they had cast it at themselves. If the spell has an area of effect, you choose the new point of origin or area, which must include the original caster. The reflected spell uses the original caster's spell save DC. The spell also uses the original caster's spellcasting ability modifier for any attack rolls or other effects that depend on the caster's ability modifier.
 
 \page
 {{pageNumber,auto}}
@@ -22935,6 +22962,24 @@ A dispel magic spell can end the spell only if it is cast as a 9th-level spell, 
 You can use a particular special component to create only one prison at a time. If you cast the spell again using the same component, the target of the first casting is immediately freed from its binding.
 
 \column
+#### Invoke Magic
+*9th-level Evocation*  
+**Classes:** Sorcerer, Warlock, Wizard  
+**Casting Time:** Bonus Action  
+**Range:** 30 feet  
+**Components:** V, S, M (a sliver of meteoric iron)  
+**Duration:** Concentration, up to 1 minute  
+
+You call on the magic within you, and it answers even where the Weave has been silenced. Choose yourself and up to five willing creatures you can see within range. For the duration, the chosen creatures can use magic wherever they are, even in an area where magic is suppressed or impossible.
+
+You can cast this spell even if you are in such an area, which includes an *Antimagic Field*, a dead magic zone, and a plane where magic doesn't function. While this spell lasts, each chosen creature can cast spells and use magic items and magical features normally. Any effect of an area that would suppress or negate those things doesn't apply to them.
+
+A spell cast by a chosen creature during the duration takes effect normally. When this spell ends, any lingering effect of that spell that is within an area of suppression is suppressed as normal for that area until the creature leaves it.
+
+This spell doesn't protect the chosen creatures from other magical effects, and it doesn't change the effects of spells or magic items on them or the area. If a chosen creature moves more than 60 feet from you, it is no longer affected.
+
+*If you cast this spell as a Bonus Action, you can't cast another spell on the same turn, except a cantrip with a casting time of 1 action.*
+
 #### Invulnerability
 *9th-level Abjuration*  
 **Classes:** Psion, Sorcerer, Warlock, Wizard   
