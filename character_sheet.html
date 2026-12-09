@@ -6941,7 +6941,7 @@ function Page4({c,s}){
   const csItemAdd=(id)=>csUpd(id,cs=>({...cs,items:[...(cs.items||[]),{ti:"",tx:""}]}));
   const csItemToggle=(id,i)=>csUpd(id,cs=>({...cs,items:cs.items.map((it,j)=>j===i?{...it,showDesc:it.showDesc===false}:it)}));
   const csSetAllDesc=(id,val)=>csUpd(id,cs=>({...cs,items:(cs.items||[]).map(it=>({...it,showDesc:val}))}));
-  const csDelete=(id)=>{s("customSections",(c.customSections||[]).filter(cs=>cs.id!==id));setSub("npc");};
+  const csDelete=(id)=>{var cs0=(c.customSections||[]).find(cs=>cs.id===id);if(cs0&&cs0.dmCid!=null)s("dmSessHide",function(p){return (p||[]).concat(["sec:"+cs0.dmCid]);});s("customSections",(c.customSections||[]).filter(cs=>cs.id!==id));setSub("npc");};
   const csAdd=()=>{var id=Date.now()+Math.random();s("customSections",[...(c.customSections||[]),{id:id,name:"New Section",items:[]}]);setSub("cs:"+id);};
   const subTabs=[
     {key:"npc",icon:"user",label:"NPCs",n:(c.npc||[]).length},
@@ -20308,20 +20308,23 @@ function App(){
       if(!_dmShareMerge(cur[key],items,key,cur.dmSessHide))return;
       s(key,function(prev){return _dmShareMerge(prev,items,key,cLatest.current.dmSessHide)||prev;});
     });
-    var cids={};Object.keys(items).forEach(function(sid){var d=items[sid];if(d&&d.k==="cs"&&d.cid!=null)cids[String(d.cid)]=d.cn||"Section";});
+    var cids={},secOn={};Object.keys(items).forEach(function(sid){var d=items[sid];if(d&&(d.k==="cs"||d.k==="csec")&&d.cid!=null){cids[String(d.cid)]=d.cn||"Section";if(d.k==="csec")secOn[String(d.cid)]=sid;}});
     var seen0={};((cLatest.current.customSections)||[]).forEach(function(x){if(x&&x.dmCid!=null)seen0[String(x.dmCid)]=1;});
     Object.keys(seen0).forEach(function(k){if(!(k in cids))cids[k]=null;});
     Object.keys(cids).forEach(function(cid){
       var sub={};Object.keys(items).forEach(function(sid){var d=items[sid];if(d&&d.k==="cs"&&String(d.cid)===cid)sub[sid]=d;});
       var cur=cLatest.current,hide=cur.dmSessHide||[],has=(cur.customSections||[]).find(function(x){return x&&x.dmCid!=null&&String(x.dmCid)===cid;});
-      if(has){if(!_dmShareMerge(has.items,sub,"cs",hide))return;}
-      else if(!Object.keys(sub).some(function(sid){return hide.indexOf(sid)<0;}))return;
+      var nm=cids[cid],renamed=!!(has&&nm&&has.dmName!==nm);
+      if(has){if(!_dmShareMerge(has.items,sub,"cs",hide)&&!renamed)return;}
+      else if(!(secOn[cid]&&hide.indexOf(secOn[cid])<0))return;
       s("customSections",function(prev){
         prev=prev||[];var sec=prev.find(function(x){return x&&x.dmCid!=null&&String(x.dmCid)===cid;});
         var base=sec||{id:Date.now()+Math.random(),name:cids[cid]||"Section",dmCid:cid,items:[]};
         var m=_dmShareMerge(base.items,sub,"cs",cLatest.current.dmSessHide);
-        if(sec&&!m)return prev;
+        var rn=!!(sec&&nm&&sec.dmName!==nm);
+        if(sec&&!m&&!rn)return prev;
         var nb=Object.assign({},base,{items:m||base.items});
+        if(nm){nb.dmName=nm;if(!sec||rn)nb.name=nm;}
         return sec?prev.map(function(x){return x===sec?nb:x;}):prev.concat([nb]);
       });
     });
@@ -20549,7 +20552,7 @@ function App(){
 
 const _root=ReactDOM.createRoot(document.getElementById("root"));_root.render(React.createElement(App));
 </script>
-<div style="text-align:center;padding:18px 0 10px;font-family:var(--sc);font-size:12px;letter-spacing:0.2px;color:rgba(var(--ink-rgb),0.84);user-select:none">D&D 5e Character Record (Paper) · v1.76.0</div>
+<div style="text-align:center;padding:18px 0 10px;font-family:var(--sc);font-size:12px;letter-spacing:0.2px;color:rgba(var(--ink-rgb),0.84);user-select:none">D&D 5e Character Record (Paper) · v1.77.0</div>
 
 </script>
 <script>
