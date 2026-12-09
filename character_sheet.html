@@ -20237,7 +20237,7 @@ function App(){
   const [c,setC]=useState(init());
   const [,setSortTick]=useState(0);
   window.__forceRender=function(){setSortTick(function(x){return x+1;});};
-  const s=(k,v)=>setC(function(prev){const next={...prev,[k]:typeof v==="function"?v(prev[k]):v};if(window.__characterAutoSave)setTimeout(function(){window.__characterAutoSave(next);},100);return next;});
+  const s=(k,v)=>setC(function(prev){const nv=typeof v==="function"?v(prev[k]):v;if(typeof v==="function"&&nv===prev[k])return prev;const next={...prev,[k]:nv};if(window.__characterAutoSave)setTimeout(function(){window.__characterAutoSave(next);},100);return next;});
   const [hiddenTabs,setHiddenTabs]=useState(function(){try{var h=JSON.parse(localStorage.getItem('_ht'));return Array.isArray(h)?h:[];}catch(e){return [];}});
   const [showTabMgr,setShowTabMgr]=useState(false);
   const uiState=useUi();
@@ -20316,7 +20316,7 @@ function App(){
       var cur=cLatest.current,hide=cur.dmSessHide||[],has=(cur.customSections||[]).find(function(x){return x&&x.dmCid!=null&&String(x.dmCid)===cid;});
       var nm=cids[cid],renamed=!!(has&&nm&&has.dmName!==nm);
       if(has){if(!_dmShareMerge(has.items,sub,"cs",hide)&&!renamed)return;}
-      else if(!(secOn[cid]&&hide.indexOf(secOn[cid])<0))return;
+      else if(!secOn[cid]&&!Object.keys(sub).some(function(sid){return hide.indexOf(sid)<0;}))return;
       s("customSections",function(prev){
         prev=prev||[];var sec=prev.find(function(x){return x&&x.dmCid!=null&&String(x.dmCid)===cid;});
         var base=sec||{id:Date.now()+Math.random(),name:cids[cid]||"Section",dmCid:cid,items:[]};
@@ -20552,7 +20552,7 @@ function App(){
 
 const _root=ReactDOM.createRoot(document.getElementById("root"));_root.render(React.createElement(App));
 </script>
-<div style="text-align:center;padding:18px 0 10px;font-family:var(--sc);font-size:12px;letter-spacing:0.2px;color:rgba(var(--ink-rgb),0.84);user-select:none">D&D 5e Character Record (Paper) · v1.77.0</div>
+<div style="text-align:center;padding:18px 0 10px;font-family:var(--sc);font-size:12px;letter-spacing:0.2px;color:rgba(var(--ink-rgb),0.84);user-select:none">D&D 5e Character Record (Paper) · v1.79.0</div>
 
 </script>
 <script>
