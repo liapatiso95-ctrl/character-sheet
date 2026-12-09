@@ -6721,7 +6721,7 @@ function CalSessionFields({it,onUpd}){
 // A session note shown in the calendar timeline (it has an in-world start and/or end date); click to open it.
 function CalSessionRow({it,i,n}){
   var cal=window.__cal,sn=String(it.sn==null?"":it.sn).trim(),title=(it.ti||"").trim(),col="rgba(var(--blue-rgb),0.6)";
-  return <div className="jc" onClick={function(){if(window.__jnGo)window.__jnGo({sec:"nt1",i:i,lk:"nt1"});}} title="Open this session note" style={{borderLeft:"3px solid "+col,cursor:"pointer"}}>
+  return <div className="jc" onClick={function(){var rf={sec:"nt1",i:i,lk:"nt1",label:"Session"};if(window.__jnPeek)window.__jnPeek(rf,it);else if(window.__jnGo)window.__jnGo(rf);}} title="Open this session note" style={{borderLeft:"3px solid "+col,cursor:"pointer"}}>
     <div style={{display:"flex",alignItems:"center",gap:10}}>
       <div style={{width:32,height:32,borderRadius:"50%",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",background:"radial-gradient(circle at 35% 30%, rgba(var(--blue-rgb),0.33), rgba(var(--paper-rgb),0.07))",border:"1px solid rgba(var(--blue-rgb),0.55)",color:"rgba(var(--blue-rgb),0.98)"}}><JIcon name="quill" size={16} /></div>
       <div style={{flex:1,minWidth:0}}>
@@ -6937,7 +6937,7 @@ function Page4({c,s}){
   const csList=c.customSections||[];
   const csUpd=(id,fn)=>s("customSections",(c.customSections||[]).map(cs=>cs.id===id?fn(cs):cs));
   const csItemUI=(id,i,f,v)=>csUpd(id,cs=>({...cs,items:cs.items.map((it,j)=>j===i?{...it,[f]:v}:it)}));
-  const csItemDel=(id,i)=>csUpd(id,cs=>({...cs,items:cs.items.filter((_,j)=>j!==i)}));
+  const csItemDel=(id,i)=>{var cs0=(c.customSections||[]).find(x=>x.id===id),it0=cs0&&cs0.items[i];if(it0&&it0.dm&&it0.sid)s("dmSessHide",function(p){return (p||[]).concat([it0.sid]);});csUpd(id,cs=>({...cs,items:cs.items.filter((_,j)=>j!==i)}));};
   const csItemAdd=(id)=>csUpd(id,cs=>({...cs,items:[...(cs.items||[]),{ti:"",tx:""}]}));
   const csItemToggle=(id,i)=>csUpd(id,cs=>({...cs,items:cs.items.map((it,j)=>j===i?{...it,showDesc:it.showDesc===false}:it)}));
   const csSetAllDesc=(id,val)=>csUpd(id,cs=>({...cs,items:(cs.items||[]).map(it=>({...it,showDesc:val}))}));
@@ -20308,6 +20308,23 @@ function App(){
       if(!_dmShareMerge(cur[key],items,key,cur.dmSessHide))return;
       s(key,function(prev){return _dmShareMerge(prev,items,key,cLatest.current.dmSessHide)||prev;});
     });
+    var cids={};Object.keys(items).forEach(function(sid){var d=items[sid];if(d&&d.k==="cs"&&d.cid!=null)cids[String(d.cid)]=d.cn||"Section";});
+    var seen0={};((cLatest.current.customSections)||[]).forEach(function(x){if(x&&x.dmCid!=null)seen0[String(x.dmCid)]=1;});
+    Object.keys(seen0).forEach(function(k){if(!(k in cids))cids[k]=null;});
+    Object.keys(cids).forEach(function(cid){
+      var sub={};Object.keys(items).forEach(function(sid){var d=items[sid];if(d&&d.k==="cs"&&String(d.cid)===cid)sub[sid]=d;});
+      var cur=cLatest.current,hide=cur.dmSessHide||[],has=(cur.customSections||[]).find(function(x){return x&&x.dmCid!=null&&String(x.dmCid)===cid;});
+      if(has){if(!_dmShareMerge(has.items,sub,"cs",hide))return;}
+      else if(!Object.keys(sub).some(function(sid){return hide.indexOf(sid)<0;}))return;
+      s("customSections",function(prev){
+        prev=prev||[];var sec=prev.find(function(x){return x&&x.dmCid!=null&&String(x.dmCid)===cid;});
+        var base=sec||{id:Date.now()+Math.random(),name:cids[cid]||"Section",dmCid:cid,items:[]};
+        var m=_dmShareMerge(base.items,sub,"cs",cLatest.current.dmSessHide);
+        if(sec&&!m)return prev;
+        var nb=Object.assign({},base,{items:m||base.items});
+        return sec?prev.map(function(x){return x===sec?nb:x;}):prev.concat([nb]);
+      });
+    });
   };
   window.__dmEvApply=function(o){
     var items=(o&&o.items&&typeof o.items==='object')?o.items:{},list=Object.keys(items).sort().map(function(k){var d=items[k]||{};return {sid:k,ti:d.ti||"",tx:d.tx||"",y:d.y,p:d.p,d:d.d,h:d.h,mi:d.mi};});
@@ -20532,7 +20549,7 @@ function App(){
 
 const _root=ReactDOM.createRoot(document.getElementById("root"));_root.render(React.createElement(App));
 </script>
-<div style="text-align:center;padding:18px 0 10px;font-family:var(--sc);font-size:12px;letter-spacing:0.2px;color:rgba(var(--ink-rgb),0.84);user-select:none">D&D 5e Character Record (Paper) · v1.74.0</div>
+<div style="text-align:center;padding:18px 0 10px;font-family:var(--sc);font-size:12px;letter-spacing:0.2px;color:rgba(var(--ink-rgb),0.84);user-select:none">D&D 5e Character Record (Paper) · v1.76.0</div>
 
 </script>
 <script>
