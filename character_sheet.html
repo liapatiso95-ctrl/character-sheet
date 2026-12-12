@@ -4871,7 +4871,7 @@ function Page1({c,s}){
             </div>
             <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginTop:8}}>
               <button onClick={applyDmg} title="Damage (temp HP first)" style={Object.assign({},bb,{border:"1px solid rgba(var(--red-rgb),0.6)",color:"var(--red)"})}>−</button>
-              <input value={c.hpAmt||""} inputMode="numeric" placeholder="X" onChange={function(e){s("hpAmt",e.target.value.replace(/[^0-9]/g,""));}}
+              <input className="hpamt" value={c.hpAmt||""} inputMode="numeric" placeholder="X" onChange={function(e){s("hpAmt",e.target.value.replace(/[^0-9]/g,""));}}
                 onKeyDown={function(e){if(e.key==="Enter")applyDmg();}}
                 style={{width:70,height:40,boxSizing:"border-box",textAlign:"center",fontFamily:"var(--sc)",fontSize:18,background:"rgba(var(--paper-rgb),0.06)",border:"1px solid rgba(var(--ink-rgb),0.49)",borderRadius:3,color:"var(--gold-l)",outline:"none"}} title="Amount of damage or healing" />
               <button onClick={applyHeal} title="Heal" style={Object.assign({},bb,{border:"1px solid rgba(var(--grn-rgb),0.6)",color:"var(--grn)"})}>+</button>
@@ -20552,7 +20552,7 @@ function App(){
 
 const _root=ReactDOM.createRoot(document.getElementById("root"));_root.render(React.createElement(App));
 </script>
-<div style="text-align:center;padding:18px 0 10px;font-family:var(--sc);font-size:12px;letter-spacing:0.2px;color:rgba(var(--ink-rgb),0.84);user-select:none">D&D 5e Character Record (Paper) · v1.80.0</div>
+<div style="text-align:center;padding:18px 0 10px;font-family:var(--sc);font-size:12px;letter-spacing:0.2px;color:rgba(var(--ink-rgb),0.84);user-select:none">D&D 5e Character Record (Paper) · v1.81.0</div>
 
 </script>
 <script>
