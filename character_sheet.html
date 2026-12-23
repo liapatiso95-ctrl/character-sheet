@@ -52,6 +52,13 @@ body{margin:0;background:var(--desk);color:var(--ink);font-family:var(--serif)}
 #save-bar .sb-panel button{text-align:left;white-space:nowrap;border:0;background:none;padding:8px 10px;border-radius:5px;width:100%}
 #save-bar .sb-panel button:hover{background:var(--soft)}
 @media (max-width:640px){#save-bar{padding:6px 10px;gap:6px}}
+.sb-sep{width:1px;height:22px;background:rgba(var(--ink-rgb),.28);margin:0 4px;align-self:center}
+#game-clock{position:relative;display:inline-flex}
+#save-bar button.gc-btn{display:inline-flex;align-items:center;gap:7px;padding:3px 10px;font-size:14px;line-height:1.1}
+.gc-btn svg{flex:none}.gc-d{font-family:var(--serif);font-size:13px;color:var(--ink-2);white-space:nowrap}.gc-t{font-variant-numeric:tabular-nums;font-weight:700}
+.gc-panel{position:absolute;top:calc(100% + 6px);right:0;z-index:9100;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;width:236px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#save-bar .gc-panel button{padding:3px 9px;font-size:13px}
+@media (max-width:640px){.sb-sep{display:none}.gc-d{display:none}#game-clock{position:static}.gc-panel{position:fixed;left:8px;right:8px;top:calc(var(--sbh,50px) + 4px);width:auto}}
 </style>
 </head>
 <body>
@@ -68,6 +75,7 @@ body{margin:0;background:var(--desk);color:var(--ink);font-family:var(--serif)}
       <div class="sb-sub" id="style-sub"><button type="button" data-sub="1" id="style-btn" aria-haspopup="true" aria-expanded="false" onclick="toggleStyleMenu()">Style <span aria-hidden="true">&#9656;</span></button><div class="sb-fly" id="style-fly" role="group" aria-label="Style"></div></div>
     </div>
   </div>
+  <span id="game-sep" class="sb-sep" aria-hidden="true"></span>
   <div class="sb-dd">
     <button type="button" class="sb-trig" aria-haspopup="true" aria-expanded="false" onclick="sbToggle(this)">Rest <span aria-hidden="true">&#9662;</span></button>
     <div class="sb-panel" role="group" aria-label="Rest">
@@ -75,6 +83,7 @@ body{margin:0;background:var(--desk);color:var(--ink);font-family:var(--serif)}
       <button class="btn-lr" id="lr-btn" onclick="window.__longRest&&window.__longRest()">Long rest</button>
     </div>
   </div>
+  <span id="game-clock"></span>
   <input type="file" id="fi" style="display:none" onchange="loadFromFile(event)">
   <span class="save-status" id="ss">Loading...</span>
 </div>
@@ -564,7 +573,7 @@ window.__characterLoad=function(def){
     var bar=document.getElementById('save-bar'),th=document.getElementById('theme-btn');
     if(bar&&!document.getElementById('sync-btn')){
       var b=document.createElement('button');b.id='sync-btn';b.className='btn-sync';b.textContent='⇄ Sync';b.onclick=open;
-      bar.insertBefore(b,document.getElementById('ss'));
+      bar.insertBefore(b,document.getElementById('game-sep')||document.getElementById('ss'));
     }
     paintBtn();
     if(S.on&&S.url&&S.room){setTimeout(function(){pending=currentState();push();},4000);}
@@ -2723,6 +2732,9 @@ const CSS = `
   .ps-cmp{display:inline-flex;gap:3px;align-items:center}
   .ps-cmp i{font-style:normal;font-family:var(--sc);font-size:11.5px;font-weight:700;min-width:17px;height:17px;display:inline-grid;place-items:center;border:1px solid var(--rule);border-radius:4px;color:var(--ink-2);padding:0 2px}
   .ps-cmp i.m.hot{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .ps-cmp i.m.mred{background:rgb(var(--red-rgb));border-color:rgb(var(--red-rgb));color:#fff}
+  .ps-cmp i.m.mok{background:rgb(var(--grn-rgb));border-color:rgb(var(--grn-rgb));color:#fff}
+  .ps-cmp i.m.moff{background:transparent;color:var(--ink-2);border-color:var(--rule)}
   .ps-ln{flex:1 1 100%;font-size:14px;font-style:italic;color:var(--ink-2);line-height:1.35;cursor:default}
   .ps-more{font:inherit;border:0;background:transparent;color:var(--ink);font-weight:700;cursor:pointer;padding:0 2px;text-decoration:underline dotted}
   .ps-sch,.ps-cl{font-family:var(--sc);font-size:12px;color:var(--ink-2);font-style:italic}
@@ -5325,7 +5337,7 @@ function PaperInv({c,s}){
   const room=function(path,it){return roomW(path,iw(it));};
   const pathName=function(path){return path.indexOf("bag:")===0?(((c.bags||[])[+path.slice(4)]||{}).nm||"the container"):"Equipment";};
   const addEr=addDlg?room(addDlg.path,{wt:addDlg.wt,qt:""+Math.max(1,parseInt(addDlg.qt)||1)}):"";
-  const okAdd=function(){var d=addDlg;if(!d||!(d.nm||"").trim())return;var q=Math.max(1,parseInt(d.qt)||1);var it={nm:d.nm.trim(),qt:""+q,wt:(d.wt||"")};if(d.nt)it.nt=d.nt;if(d.desc){it.desc=d.desc;it.showDesc=true;}if(d.charges&&(parseInt(d.charges.max!=null?d.charges.max:d.charges)||0)>0)it.charges=d.charges;var er=room(d.path,it);if(er)return;appendTo(d.path,it);setAddDlg(null);};
+  const okAdd=function(){var d=addDlg;if(!d||!(d.nm||"").trim())return;var q=Math.max(1,parseInt(d.qt)||1);var it={nm:d.nm.trim(),qt:""+q,wt:(d.wt||"")};if(d.nt)it.nt=d.nt;if(d.desc){it.desc=d.desc;it.showDesc=true;}if(d.charges&&(parseInt(d.charges.max!=null?d.charges.max:d.charges)||0)>0)it.charges=d.charges;if(d.mt){it.mt=d.mt;if(d.mv)it.mv=d.mv;}var er=room(d.path,it);if(er)return;appendTo(d.path,it);setAddDlg(null);};
   const moveItem=function(from,i,to,n){var it=itemAt(from,i);if(!it)return;var have=qOf(it),q=Math.max(1,Math.min(have,parseInt(n)||have));var er=room(to,Object.assign({},it,{qt:""+q}));if(er){setMvMsg("Not moved: "+er);return;}takeFrom(from,i,q);appendTo(to,Object.assign({},it,{qt:""+q}));setMvMsg(q+" × "+(it.nm||"item")+" moved to "+pathName(to)+".");};
   const COINS=["cp","sp","ep","gp","pp"];
   const moveCoins=function(mode){var bi=mvBag,b=(c.bags||[])[bi];if(!b)return;var purse=Object.assign({},c.cur||{}),bag=Object.assign({},b.cur||{}),any=false,err="";
@@ -5404,7 +5416,7 @@ function PaperInv({c,s}){
       <label className="f" style={{display:"block",marginTop:8}}><span className="blab">Item (type to search)</span>
         <ItemNameInput value={addDlg.nm} placeholder="e.g. Rope, Potion of Healing…" style={{width:"100%",boxSizing:"border-box",padding:"8px 10px",fontSize:16,fontFamily:"var(--serif)",border:"1.5px solid var(--ink)",borderRadius:6,background:"var(--paper)",color:"var(--ink)"}}
           onChange={function(e){setAddDlg(Object.assign({},addDlg,{nm:e.target.value}));}}
-          onAutofill={function(item){var ch=item.charges||(typeof parseChargesFromDesc==="function"?parseChargesFromDesc(item.desc):null);setAddDlg(Object.assign({},addDlg,{nm:item.name,wt:item.weight!=null?""+item.weight:addDlg.wt,nt:item.cost?"Cost: "+item.cost:addDlg.nt,desc:item.desc||"",charges:ch||null}));}} /></label>
+          onAutofill={function(item){var ch=item.charges||(typeof parseChargesFromDesc==="function"?parseChargesFromDesc(item.desc):null);setAddDlg(Object.assign({},addDlg,{nm:item.name,wt:item.weight!=null?""+item.weight:addDlg.wt,nt:item.cost?"Cost: "+item.cost:addDlg.nt,desc:item.desc||"",charges:ch||null,mt:item.mt,mv:item.mv}));}} /></label>
       <div className="brow" style={{marginTop:10}}>
         <label className="f"><span className="blab">Quantity</span><input className="bin" data-play="1" type="number" min="1" inputMode="numeric" style={{width:90}} value={addDlg.qt} aria-label="Quantity" onChange={function(e){setAddDlg(Object.assign({},addDlg,{qt:e.target.value}));}} /></label>
         <label className="f"><span className="blab">Weight each (lb)</span><input className="bin" data-play="1" type="number" min="0" step="any" inputMode="decimal" style={{width:110}} value={addDlg.wt} aria-label="Weight each" onChange={function(e){setAddDlg(Object.assign({},addDlg,{wt:e.target.value}));}} /></label></div>
@@ -6019,7 +6031,7 @@ function Page2({c,s}){
                   <td style={{textAlign:"center"}}><div className={"tog tog-eq"+(it.eq?" on":"")} onClick={()=>{const a=[...(c.attuned_inv||[])];a[i]={...a[i],eq:!it.eq};s("attuned_inv",a);}} /></td>
                   <td data-ro={isEdI("att-"+i,it)?undefined:""} style={{textAlign:"center"}}><div className={"tog tog-wl"+(it.wl?" on":"")} onClick={()=>{const a=[...(c.attuned_inv||[])];a[i]={...a[i],wl:!it.wl};s("attuned_inv",a);}} /></td>
                   <td data-ro={isEdI("att-"+i,it)?undefined:""}><ItemNameInput value={it.nm||""} onChange={e=>{const a=[...(c.attuned_inv||[])];a[i]={...a[i],nm:e.target.value};s("attuned_inv",a);}} placeholder="Item..." style={{width:"100%",background:"transparent",border:"none",color:it.eq?"var(--gold-l)":"var(--parch)",fontFamily:"var(--serif)",fontSize:14,outline:"none",padding:"3px 4px",fontWeight:it.eq?"600":"400"}}
-                    onAutofill={function(item){const a=[...(c.attuned_inv||[])];const ch=item.charges||parseChargesFromDesc(item.desc);a[i]={...a[i],nm:item.name,wt:item.weight||a[i].wt||"",nt:item.cost?"Cost: "+item.cost:a[i].nt||"",desc:item.desc||a[i].desc||"",showDesc:item.desc?true:a[i].showDesc,charges:ch||a[i].charges};s("attuned_inv",a);if(item.weightInferred){setWtVal((a[i].wt==null?"":(""+a[i].wt)));setWtPrompt({list:"attuned_inv",idx:i,name:item.name});}}} /></td>
+                    onAutofill={function(item){const a=[...(c.attuned_inv||[])];const ch=item.charges||parseChargesFromDesc(item.desc);a[i]={...a[i],nm:item.name,wt:item.weight||a[i].wt||"",nt:item.cost?"Cost: "+item.cost:a[i].nt||"",desc:item.desc||a[i].desc||"",showDesc:item.desc?true:a[i].showDesc,charges:ch||a[i].charges,mt:item.mt||a[i].mt,mv:item.mv||a[i].mv};s("attuned_inv",a);if(item.weightInferred){setWtVal((a[i].wt==null?"":(""+a[i].wt)));setWtPrompt({list:"attuned_inv",idx:i,name:item.name});}}} /></td>
                   <td data-ro={isEdI("att-"+i,it)?undefined:""}><TipInput value={it.qt||""} onChange={e=>{const a=[...(c.attuned_inv||[])];a[i]={...a[i],qt:e.target.value};s("attuned_inv",a);}} placeholder="1" style={{width:"100%",background:"transparent",border:"none",color:"var(--parch)",fontFamily:"var(--serif)",fontSize:14,outline:"none",padding:"3px 4px"}} /></td>
                   <td data-ro={isEdI("att-"+i,it)?undefined:""}><TipInput value={it.wt||""} onChange={e=>{const a=[...(c.attuned_inv||[])];a[i]={...a[i],wt:e.target.value};s("attuned_inv",a);}} placeholder="0" style={{width:"100%",background:"transparent",border:"none",color:"var(--parch)",fontFamily:"var(--serif)",fontSize:14,outline:"none",padding:"3px 4px"}} /></td>
                   <td style={{fontFamily:"var(--sc)",fontSize:13,color:it.wl?"var(--blue)":"var(--gold-l)",textAlign:"center",opacity:.8}}>{it.wl?"0":itemWeight(it)>0?itemWeight(it).toFixed(2):"-"}</td>
@@ -6034,7 +6046,7 @@ function Page2({c,s}){
                   <td colSpan={6} style={{padding:"2px 4px 6px"}}>
                     <JStk name={it.nm} /><div><MdField ro={!isEdI("att-"+i,it)} value={it.desc||""} onChange={e=>{const a=[...(c.attuned_inv||[])];a[i]={...a[i],desc:e.target.value};s("attuned_inv",a);}} placeholder="Item description..."
                       style={{width:"100%",background:"transparent",border:"none",color:"rgba(var(--ink-rgb),0.88)",fontFamily:"var(--serif)",fontSize:13,lineHeight:1.5,outline:"none",padding:"2px 4px"}} /></div>
-                    <ChargeTracker it={it} onUpdate={function(ch){const a=[...(c.attuned_inv||[])];a[i]={...a[i],charges:ch||undefined};s("attuned_inv",a);}} />
+                    <ChargeTracker it={it} onUpdate={function(ch){const a=[...(c.attuned_inv||[])];a[i]={...a[i],charges:ch||undefined};s("attuned_inv",a);}} /><MatFields it={it} onSet={function(k,v){const a=[...(c.attuned_inv||[])];a[i]={...a[i],[k]:v};s("attuned_inv",a);}} />
                   </td>
                 </tr>
                 ]
@@ -6092,7 +6104,7 @@ function Page2({c,s}){
                     <div className={"tog tog-wl"+(it.wl?" on":"")} onClick={()=>ui("inv",i,"wl",!it.wl)} title="Weightless" />
                   </td>
                   <td data-ro={isEdI("inv-"+i,it)?undefined:""}><ItemNameInput value={it.nm||""} onChange={e=>ui("inv",i,"nm",e.target.value)} placeholder="Item..." style={{width:"100%",background:"transparent",border:"none",color:it.eq?"var(--gold-l)":"var(--parch)",fontFamily:"var(--serif)",fontSize:14,outline:"none",padding:"3px 4px",fontWeight:it.eq?"600":"400",opacity:it.wl?0.7:1}}
-                    onAutofill={function(item){const a=[...c.inv];const ch=item.charges||parseChargesFromDesc(item.desc);a[i]={...a[i],nm:item.name,wt:item.weight||a[i].wt||"",nt:item.cost?"Cost: "+item.cost:a[i].nt||"",desc:item.desc||a[i].desc||"",showDesc:item.desc?true:a[i].showDesc,charges:ch||a[i].charges};s("inv",a);if(item.weightInferred){setWtVal((a[i].wt==null?"":(""+a[i].wt)));setWtPrompt({list:"inv",idx:i,name:item.name});}}} /></td>
+                    onAutofill={function(item){const a=[...c.inv];const ch=item.charges||parseChargesFromDesc(item.desc);a[i]={...a[i],nm:item.name,wt:item.weight||a[i].wt||"",nt:item.cost?"Cost: "+item.cost:a[i].nt||"",desc:item.desc||a[i].desc||"",showDesc:item.desc?true:a[i].showDesc,charges:ch||a[i].charges,mt:item.mt||a[i].mt,mv:item.mv||a[i].mv};s("inv",a);if(item.weightInferred){setWtVal((a[i].wt==null?"":(""+a[i].wt)));setWtPrompt({list:"inv",idx:i,name:item.name});}}} /></td>
                   <td data-ro={isEdI("inv-"+i,it)?undefined:""}><TipInput value={it.qt||""} onChange={e=>ui("inv",i,"qt",e.target.value)} placeholder="1" style={{width:"100%",background:"transparent",border:"none",color:"var(--parch)",fontFamily:"var(--serif)",fontSize:14,outline:"none",padding:"3px 4px"}} /></td>
                   <td data-ro={isEdI("inv-"+i,it)?undefined:""}><TipInput value={it.wt||""} onChange={e=>ui("inv",i,"wt",e.target.value)} placeholder="0" style={{width:"100%",background:"transparent",border:"none",color:"var(--parch)",fontFamily:"var(--serif)",fontSize:14,outline:"none",padding:"3px 4px"}} /></td>
                   <td style={{fontFamily:"var(--sc)",fontSize:13,color:it.wl?"var(--blue)":"var(--gold-l)",textAlign:"center",opacity:.8}}>{it.wl?"0":itemWeight(it)>0?itemWeight(it).toFixed(2):"-"}</td>
@@ -6107,7 +6119,7 @@ function Page2({c,s}){
                   <td colSpan={6} style={{padding:"2px 4px 6px"}}>
                     <JStk name={it.nm} /><div><MdField ro={!isEdI("inv-"+i,it)} value={it.desc||""} onChange={e=>ui("inv",i,"desc",e.target.value)} placeholder="Item description..."
                       style={{width:"100%",background:"transparent",border:"none",color:"rgba(var(--ink-rgb),0.88)",fontFamily:"var(--serif)",fontSize:13,lineHeight:1.5,outline:"none",padding:"2px 4px"}} /></div>
-                    <ChargeTracker it={it} onUpdate={function(ch){ui("inv",i,"charges",ch||undefined);}} />
+                    <ChargeTracker it={it} onUpdate={function(ch){ui("inv",i,"charges",ch||undefined);}} /><MatFields it={it} onSet={function(k,v){ui("inv",i,k,v);}} />
                   </td>
                 </tr>
               ]
@@ -6242,7 +6254,7 @@ function Page2({c,s}){
                   <td style={{textAlign:"center"}}><div className={"tog tog-eq"+(it.eq?" on":"")} onClick={()=>{const a=[...bagInv];a[i]={...a[i],eq:!it.eq};s("bags",bags.map(b=>b.id===bag.id?{...b,inv:a}:b));}} /></td>
                       <td data-ro={isEdI("bag"+bag.id+"-"+i,it)?undefined:""} style={{textAlign:"center"}}><div className={"tog tog-wl"+(it.wl?" on":"")} onClick={()=>{const a=[...bagInv];a[i]={...a[i],wl:!it.wl};s("bags",bags.map(b=>b.id===bag.id?{...b,inv:a}:b));}} /></td>
                       <td data-ro={isEdI("bag"+bag.id+"-"+i,it)?undefined:""}><ItemNameInput value={it.nm||""} onChange={e=>{const a=[...bagInv];a[i]={...a[i],nm:e.target.value};s("bags",bags.map(b=>b.id===bag.id?{...b,inv:a}:b));}} placeholder="Item..." style={{width:"100%",background:"transparent",border:"none",color:it.eq?"var(--gold-l)":"var(--parch)",fontFamily:"var(--serif)",fontSize:14,outline:"none",padding:"3px 4px",fontWeight:it.eq?"600":"400",opacity:it.wl?0.7:1}}
-                        onAutofill={function(item){const a=[...bagInv];const ch=item.charges||parseChargesFromDesc(item.desc);a[i]={...a[i],nm:item.name,wt:item.weight||a[i].wt||"",nt:item.cost?"Cost: "+item.cost:a[i].nt||"",desc:item.desc||a[i].desc||"",showDesc:item.desc?true:a[i].showDesc,charges:ch||a[i].charges};s("bags",bags.map(b=>b.id===bag.id?{...b,inv:a}:b));if(item.weightInferred){setWtVal((a[i].wt==null?"":(""+a[i].wt)));setWtPrompt({list:"bag",idx:i,bagId:bag.id,name:item.name});}}} /></td>
+                        onAutofill={function(item){const a=[...bagInv];const ch=item.charges||parseChargesFromDesc(item.desc);a[i]={...a[i],nm:item.name,wt:item.weight||a[i].wt||"",nt:item.cost?"Cost: "+item.cost:a[i].nt||"",desc:item.desc||a[i].desc||"",showDesc:item.desc?true:a[i].showDesc,charges:ch||a[i].charges,mt:item.mt||a[i].mt,mv:item.mv||a[i].mv};s("bags",bags.map(b=>b.id===bag.id?{...b,inv:a}:b));if(item.weightInferred){setWtVal((a[i].wt==null?"":(""+a[i].wt)));setWtPrompt({list:"bag",idx:i,bagId:bag.id,name:item.name});}}} /></td>
                       <td data-ro={isEdI("bag"+bag.id+"-"+i,it)?undefined:""}><TipInput value={it.qt||""} onChange={e=>{const a=[...bagInv];a[i]={...a[i],qt:e.target.value};s("bags",bags.map(b=>b.id===bag.id?{...b,inv:a}:b));}} placeholder="1" style={{width:"100%",background:"transparent",border:"none",color:"var(--parch)",fontFamily:"var(--serif)",fontSize:14,outline:"none",padding:"3px 4px"}} /></td>
                       <td data-ro={isEdI("bag"+bag.id+"-"+i,it)?undefined:""}><TipInput value={it.wt||""} onChange={e=>{const a=[...bagInv];a[i]={...a[i],wt:e.target.value};s("bags",bags.map(b=>b.id===bag.id?{...b,inv:a}:b));}} placeholder="0" style={{width:"100%",background:"transparent",border:"none",color:"var(--parch)",fontFamily:"var(--serif)",fontSize:14,outline:"none",padding:"3px 4px"}} /></td>
                       <td style={{fontFamily:"var(--sc)",fontSize:13,color:it.wl?"var(--blue)":"var(--gold-l)",textAlign:"center",opacity:.8}}>{it.wl?"0":itemWeight(it)>0?itemWeight(it).toFixed(2):"-"}</td>
@@ -6257,7 +6269,7 @@ function Page2({c,s}){
                       <td colSpan={6} style={{padding:"2px 4px 6px"}}>
                         <JStk name={it.nm} /><div><MdField ro={!isEdI("bag"+bag.id+"-"+i,it)} value={it.desc||""} onChange={e=>{const a=[...bagInv];a[i]={...a[i],desc:e.target.value};s("bags",bags.map(b=>b.id===bag.id?{...b,inv:a}:b));}} placeholder="Item description..."
                           style={{width:"100%",background:"transparent",border:"none",color:"rgba(var(--ink-rgb),0.88)",fontFamily:"var(--serif)",fontSize:13,lineHeight:1.5,outline:"none",padding:"2px 4px"}} /></div>
-                        <ChargeTracker it={it} onUpdate={function(ch){const a=[...bagInv];a[i]={...a[i],charges:ch||undefined};s("bags",bags.map(b=>b.id===bag.id?{...b,inv:a}:b));}} />
+                        <ChargeTracker it={it} onUpdate={function(ch){const a=[...bagInv];a[i]={...a[i],charges:ch||undefined};s("bags",bags.map(b=>b.id===bag.id?{...b,inv:a}:b));}} /><MatFields it={it} onSet={function(k,v){const a=[...bagInv];a[i]={...a[i],[k]:v};s("bags",bags.map(b=>b.id===bag.id?{...b,inv:a}:b));}} />
                       </td>
                     </tr>
                     ]
@@ -11471,6 +11483,82 @@ function open5eSearch(query){
   });
 }
 
+
+// ─── Spell materials with a cost or that are consumed: link to inventory items ───
+function _matGp(txt){var m=/(\d[\d,]*(?:\.\d+)?)\s*\+?\s*(gp|sp|cp|pp|ep)\b/i.exec(txt||"");if(!m)return null;var n=parseFloat(m[1].replace(/,/g,""));var f={gp:1,sp:0.1,cp:0.01,pp:10,ep:0.5}[m[2].toLowerCase()];return n*f;}
+function _matTag(txt){
+  var t=(txt||"").toLowerCase().trim(),m=/^[\d,]+\+?\s*gp\s+(?:worth\s+)?of\s+(.+)$/.exec(t);
+  if(m)t=m[1];
+  t=t.split(/\s+worth\b|,|;|\s+that\b|\s+which\b|\s+valued\b|\s+costing\b|\s+of at least\b|\s+\(|\s+or\b|\s+and\b/)[0];
+  t=t.replace(/^(?:a|an|the|some|one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+/,"").replace(/^of\s+/,"").trim();
+  if(t.length>4&&/s$/.test(t)&&!/ss$/.test(t))t=t.replace(/s$/,"");
+  return t;
+}
+function _matInfo(sp){
+  if(!sp)return null;var cm=((sp.cmp||"").match(/\(([^)]*)\)/)||[])[1]||"";
+  var cost=/\d[\d,.]*\s*(gp|sp|cp|pp|ep)\b|\bworth\b/i.test(cm),cons=/consum/i.test(cm);
+  if(!cost&&!cons)return null;
+  return {tag:((sp.mt||"").trim().toLowerCase())||_matTag(cm),min:_matGp(cm),cons:cons,txt:cm};
+}
+function _matItems(c){
+  var out=[];(c.inv||[]).forEach(function(it){out.push(it);});(c.attuned_inv||[]).forEach(function(it){out.push(it);});(c.bags||[]).forEach(function(b){(b.inv||[]).forEach(function(it){out.push(it);});});
+  return out.filter(function(it){return it&&(it.mt||"").trim();});
+}
+function _matTags(it){return (it.mt||"").toLowerCase().split(",").map(function(x){return x.trim();}).filter(Boolean);}
+function _matQty(it){var q=it.qt;if(q===""||q==null)return 1;return parseInt(q)||0;}
+function _matCover(c,mi){
+  var items=_matItems(c).filter(function(it){return _matTags(it).indexOf(mi.tag)>=0&&_matQty(it)>0;});
+  if(!items.length)return {ok:false,why:"Missing: "+(mi.tag||"material")+(mi.min?" "+mi.min+"+ gp":"")};
+  var fit=items.filter(function(it){var v=parseFloat(it.mv);return mi.min==null||(!isNaN(v)&&v>=mi.min);}).sort(function(a,b){return (parseFloat(a.mv)||0)-(parseFloat(b.mv)||0);});var hit=fit[0];
+  if(hit)return {ok:true,it:hit,why:"Have: "+hit.nm+(hit.mp?" (pool "+hit.mv+" gp)":(hit.mv?" ("+hit.mv+" gp each)":""))};
+  return {ok:false,why:"Too cheap or no value set: "+items[0].nm+" (need "+mi.min+"+ gp)"};
+}
+function _matConsume(c,hit,min){
+  var lab=hit.nm+(hit.mp?"":(hit.mv?" ("+hit.mv+" gp)":"")),left="";
+  var upd=function(list){var out=[];list.forEach(function(it){
+    if(it!==hit){out.push(it);return;}
+    if(it.mp){var v=Math.max(0,(parseFloat(it.mv)||0)-(min||0));v=Math.round(v*100)/100;left=v+" gp left";out.push(Object.assign({},it,{mv:""+v}));}
+    else{var q=_matQty(it)-1;left=q>0?q+" left":"none left";if(q>0)out.push(Object.assign({},it,{qt:""+q}));}
+  });return out;};
+  var ks=["inv","attuned_inv"];
+  for(var i=0;i<ks.length;i++){var l=c[ks[i]]||[];if(l.indexOf(hit)>=0){var v1=upd(l);return {k:ks[i],v:v1,label:lab,left:left};}}
+  var bg=c.bags||[];
+  for(var j=0;j<bg.length;j++){if((bg[j].inv||[]).indexOf(hit)>=0){var nl=upd(bg[j].inv);return {k:"bags",v:bg.map(function(b,x){return x!==j?b:Object.assign({},b,{inv:nl});}),label:lab,left:left};}}
+  return null;
+}
+function _matSuggest(c,q){
+  q=(q||"").toLowerCase().trim();if(!c||q.length<2)return [];
+  var by={};
+  for(var l=0;l<=9;l++)((c.sp||{})[l]||[]).forEach(function(sp){
+    var mi=_matInfo(sp);if(!mi||!mi.tag||sp.mx)return;
+    var g=by[mi.tag]||(by[mi.tag]={tag:mi.tag,min:0,sps:[]});
+    if((mi.min||0)>g.min)g.min=mi.min||0;g.sps.push(sp.nm+(mi.min?" ("+mi.min+"+ gp)":""));
+  });
+  return Object.keys(by).filter(function(k){var g=by[k];return k.indexOf(q)>=0||g.sps.some(function(x){return x.toLowerCase().indexOf(q)>=0;});}).slice(0,3).map(function(k){
+    var g=by[k],nm=k.charAt(0).toUpperCase()+k.slice(1);
+    return {name:nm,mt:k,mv:g.min?""+g.min:"",src:"mat",matFor:g.sps.join(", ")};
+  });
+}
+function SpellMatCtl({sp,c,onSet,ro}){
+  var mi=_matInfo(sp);if(!mi)return null;
+  var cv=sp.mx?null:_matCover(c,mi);
+  var inp={width:120,fontFamily:"var(--serif)",fontSize:12,padding:"2px 4px",border:"1px solid rgba(var(--ink-rgb),0.3)",borderRadius:4,background:"transparent",color:"inherit"};
+  return <div data-ro={ro} style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"center",margin:"2px 0 4px",fontFamily:"var(--sc)",fontSize:12,letterSpacing:0.2,textTransform:"none"}}>
+    <span className="muted">Material: {mi.tag||"?"}{mi.min?" "+mi.min+"+ gp":""}{mi.cons?" · consumed":""}{cv?" · "+cv.why:" · provided elsewhere"}</span>
+    <label style={{display:"inline-flex",gap:4,alignItems:"center",cursor:"pointer"}}><input type="checkbox" className="cc" checked={!!sp.mx} onChange={function(e){onSet("mx",e.target.checked||undefined);}} /> Provided elsewhere</label>
+    <input aria-label="Material tag override" placeholder={"tag ("+mi.tag+")"} value={sp.mt||""} style={inp} onChange={function(e){onSet("mt",e.target.value||undefined);}} />
+  </div>;
+}
+function MatFields({it,onSet}){
+  var inp={fontFamily:"var(--serif)",fontSize:12,padding:"2px 4px",border:"1px solid rgba(var(--ink-rgb),0.3)",borderRadius:4,background:"transparent",color:"inherit"};
+  return <div data-play="1" style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"center",marginTop:4,fontFamily:"var(--sc)",fontSize:11,letterSpacing:0.2,textTransform:"none"}}>
+    <span className="muted">Spell material</span>
+    <input style={Object.assign({width:170},inp)} placeholder="tags, e.g. diamond, diamond dust" aria-label="Spell material tags" value={it.mt||""} onChange={function(e){onSet("mt",e.target.value);}} />
+    <span className="muted">{it.mp?"Pool (gp)":"Value each (gp)"}</span>
+    <input style={Object.assign({width:70},inp)} inputMode="decimal" aria-label="Material value in gp" value={it.mv||""} onChange={function(e){onSet("mv",e.target.value);}} />
+    <label style={{display:"inline-flex",gap:4,alignItems:"center"}}><input type="checkbox" checked={!!it.mp} onChange={function(e){onSet("mp",e.target.checked?true:undefined);}} /> Pool</label>
+  </div>;
+}
 function ItemNameInput({value, onChange, onAutofill, placeholder, style}){
   const local=useItemCompendium();
   const [open,setOpen]=React.useState(false);
@@ -11539,7 +11627,8 @@ function ItemNameInput({value, onChange, onAutofill, placeholder, style}){
   // Merge: local first, then API items not already in local
   // Show both File and SRD results, even when names match — tags distinguish them
   var apiExtra=apiResults.slice(0,8);
-  var suggestions=localMatches.concat(apiExtra);
+  var matSug=_matSuggest(window.__matChar,dValue);
+  var suggestions=matSug.concat(localMatches).concat(apiExtra);
 
   function applyItem(it){
     pickingRef.current=false;
@@ -11573,8 +11662,8 @@ function ItemNameInput({value, onChange, onAutofill, placeholder, style}){
                 style={{padding:"6px 10px",cursor:"pointer",borderBottom:"1px solid rgba(var(--ink-rgb),0.112)",display:"flex",alignItems:"baseline",gap:8}}
               >
                 <span style={{fontFamily:"var(--serif)",fontSize:13,color:"var(--gold-l)",fontWeight:600,flex:1}}>{it.name}</span>
-                {it.weight?<span style={{fontFamily:"var(--serif)",fontSize:12,color:"rgba(var(--ink-rgb),0.8)",whiteSpace:"nowrap"}}>{it.weight} lb</span>:null}
-                <span style={{fontFamily:"var(--sc)",fontSize:10,letterSpacing:.5,color:(it.src==="local"||it.src==="json"||it.src==="file")?"rgba(var(--grn-rgb),0.89)":"rgba(var(--blue-rgb),0.87)",whiteSpace:"nowrap",textTransform:"none"}}>{(it.src==="local"||it.src==="json"||it.src==="file")?"File":("SRD"+(it.srdVer||""))}</span>
+                {it.src==="mat"?<span style={{fontFamily:"var(--serif)",fontSize:11,color:"var(--grn)",whiteSpace:"normal",flex:2}}>Spell material · {it.matFor}{it.mv?" · "+it.mv+" gp":""}</span>:null}{it.weight?<span style={{fontFamily:"var(--serif)",fontSize:12,color:"rgba(var(--ink-rgb),0.8)",whiteSpace:"nowrap"}}>{it.weight} lb</span>:null}
+                <span style={{fontFamily:"var(--sc)",fontSize:10,letterSpacing:.5,color:(it.src==="local"||it.src==="json"||it.src==="file")?"rgba(var(--grn-rgb),0.89)":"rgba(var(--blue-rgb),0.87)",whiteSpace:"nowrap",textTransform:"none"}}>{it.src==="mat"?"Material":(it.src==="local"||it.src==="json"||it.src==="file")?"File":("SRD"+(it.srdVer||""))}</span>
               </div>
             );
           })}
@@ -11616,6 +11705,7 @@ function PaperSpells({c,s,charLv,clsDC,clsAtk}){
     if(sp.ritual)tags.push(["R","Ritual"]);
     var cmpOut=(sp.cmp||"").replace(/\(.*?\)/g,""),cmpMat=((sp.cmp||"").match(/\(([^)]*)\)/)||[])[1]||"",hasV=/\bV\b/.test(cmpOut),hasS=/\bS\b/.test(cmpOut),hasM=/\bM\b/.test(cmpOut)||!!cmpMat;
     var mCost=/\d[\d,.]*\s*(gp|sp|cp|pp|ep)\b|\bworth\b/i.test(cmpMat),mCons=/consum/i.test(cmpMat);
+    var mInfo=_matInfo(sp),mCv=mInfo&&!sp.mx?_matCover(c,mInfo):null,mSt=!mInfo?"":sp.mx?" moff":(mCv&&mCv.ok?" mok":" mred"),mWhy=!mInfo?"":sp.mx?" — provided elsewhere":(mCv?" — "+mCv.why:"");
     var cmpTitle=function(){return cmpMat?"Material: "+cmpMat:"Material component";};
     var noteTxt=(sp.note||"").trim(),noteLong=noteTxt.length>70,noteIsO=!!nOpen[key];
     var meta=[["Casting time",sp.ti],["Range",sp.rng],["Components",sp.cmp],["Duration",sp.dur]];
@@ -11624,7 +11714,7 @@ function PaperSpells({c,s,charLv,clsDC,clsAtk}){
       <div className="ps-row" onClick={function(){setOpen(function(o){var n=Object.assign({},o);n[key]=!n[key];return n;});}}>
         <span className={"ps-pr"+(prepd?" on":"")+(showPrep?" tg":"")} role={showPrep?"button":undefined} tabIndex={showPrep?0:undefined} aria-label={showPrep?(prepd?"Prepared — click to unprepare":"Not prepared — click to prepare"):undefined} title={sp.bonus?"Always prepared":showPrep?(prepd?"Prepared — click to unprepare":"Not prepared — click to prepare"):""} onClick={showPrep?function(e){e.stopPropagation();togglePrep(l,i);}:undefined}>{sp.bonus?"◆":showPrep?(prepd?"●":"○"):""}</span>
         <span className="ps-nm"><b>{sp.nm}</b>{tags.map(function(t){return <span key={t[0]} className="ps-tag" title={t[1]}>{t[0]}</span>;})}{sp.sc?<span className="ps-sch">{sp.sc}</span>:null}
-          {(hasV||hasS||hasM)?<span className="ps-cmp" title={sp.cmp||""}>{hasV?<i title="Verbal">V</i>:null}{hasS?<i title="Somatic">S</i>:null}{hasM?<i className={"m"+((mCost||mCons)?" hot":"")} title={cmpTitle()+(mCost?" (costs gold)":"")+(mCons?" (consumed)":"")}>M{mCost?"$":""}{mCons?"✕":""}</i>:null}</span>:null}
+          {(hasV||hasS||hasM)?<span className="ps-cmp" title={sp.cmp||""}>{hasV?<i title="Verbal">V</i>:null}{hasS?<i title="Somatic">S</i>:null}{hasM?<i className={"m"+((mCost||mCons)?" hot":"")+mSt} title={cmpTitle()+(mCost?" (costs gold)":"")+(mCons?" (consumed)":"")+mWhy}>M{mCost?"$":""}{mCons?"✕":""}</i>:null}</span>:null}
           {noteTxt?<span className="ps-ln" onClick={function(e){e.stopPropagation();}}>{noteIsO||!noteLong?noteTxt:noteTxt.slice(0,70).replace(/\s+\S*$/,"")}{noteLong?<button type="button" className="ps-more" aria-label={noteIsO?"Show less":"Show the whole note"} onClick={function(e){e.stopPropagation();setNOpen(function(o){var n=Object.assign({},o);n[key]=!n[key];return n;});}}>{noteIsO?" less":" …"}</button>:null}</span>:null}</span>
         <span className="ps-c ps-t">{sp.ti||""}</span><span className="ps-c ps-r">{sp.rng||""}</span><span className="ps-c ps-d">{sp.dur||""}</span>
         <span className="ps-tw">{isO?"▾":"▸"}</span>
@@ -11632,6 +11722,11 @@ function PaperSpells({c,s,charLv,clsDC,clsAtk}){
       {isO&&<div className="ps-body">
         <div className="ps-meta">{(sp.sc?[["School",sp.sc]]:[]).concat(meta).concat(l>0?[["Level",_ordSp(l)]]:[["Level","Cantrip"]]).filter(function(x){return x[1];}).map(function(x){return <span key={x[0]}><span className="ps-ml">{x[0]}</span> {x[1]}</span>;})}{sp.conc?<span><span className="ps-ml">Concentration</span> yes</span>:null}{sp.ritual?<span><span className="ps-ml">Ritual</span> yes</span>:null}</div>
         {(sp.nt||"").trim()?<MdField ro={true} value={sp.nt||""} onChange={function(){}} placeholder="" style={{width:"100%",background:"transparent",border:"none",color:"var(--ink)",fontFamily:"var(--serif)",fontSize:15,lineHeight:1.5,outline:"none",padding:"2px 0"}} />:<div className="small muted" style={{fontStyle:"italic"}}>No description.</div>}
+        {mInfo&&<div data-play="1" style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"center",margin:"6px 0",fontFamily:"var(--sc)",fontSize:12,letterSpacing:0.2,textTransform:"none"}}>
+          <span className="muted">Material: {mInfo.tag||"?"}{mInfo.min?" "+mInfo.min+"+ gp":""}{mInfo.cons?" · consumed":""}{!sp.mx&&mCv?" · "+mCv.why:""}</span>
+          <label style={{display:"inline-flex",gap:4,alignItems:"center",cursor:"pointer"}}><input type="checkbox" checked={!!sp.mx} onChange={function(e){var v=e.target.checked;s("sp",Object.assign({},c.sp,{[l]:(c.sp[l]||[]).map(function(x,j){return j!==i?x:Object.assign({},x,{mx:v||undefined});})}));}} /> Provided elsewhere</label>
+          <input aria-label="Material tag override" placeholder={"tag ("+mInfo.tag+")"} value={sp.mt||""} style={{width:120,fontFamily:"var(--serif)",fontSize:12,padding:"2px 4px",border:"1px solid rgba(var(--ink-rgb),0.3)",borderRadius:4,background:"transparent",color:"inherit"}} onChange={function(e){var v=e.target.value;s("sp",Object.assign({},c.sp,{[l]:(c.sp[l]||[]).map(function(x,j){return j!==i?x:Object.assign({},x,{mt:v||undefined});})}));}} />
+        </div>}
         <SpellRollBar cls={sc0?sc0.nm:""} name={sp.nm} desc={sp.nt} lv={l} charLv={charLv} abl={ab} modVal={ab?getMod(c,ab):0} atkVal={sc0?(parseInt(clsAtk(sc0))||0):0} />
       </div>}
     </div>;
@@ -11840,6 +11935,7 @@ function SpellPage({c,s,from,to}){
         {lv>0&&!(group&&group.sc&&group.sc.known)&&<td></td>}
         <td colSpan={lv>0&&!(group&&group.sc&&group.sc.known)?11:10} style={{paddingBottom:6,paddingTop:0}}>
           <JStk name={sp.nm} />
+          <SpellMatCtl sp={sp} c={c} ro={ro} onSet={function(k,v){us(lv,i,k,v);}} />
           <div><MdField ro={ro!==undefined} value={sp.nt||""} onChange={e=>us(lv,i,"nt",e.target.value)} placeholder="Description..."
             style={{width:"100%",background:"transparent",border:"none",color:"rgba(var(--ink-rgb),0.88)",fontFamily:"var(--serif)",fontSize:13,lineHeight:1.5,outline:"none",padding:"2px 0"}} /></div>
           {(function(){
@@ -17546,7 +17642,7 @@ const PAGES=[
 function _trigTag(l){var o=[];if(l&&l.ti)o.push("\u21bb Init "+l.ti);if(l&&l.tt)o.push("\u21bb Turn "+l.tt);return o.join(" \u00b7 ");}
 function _hasCh(it){return !!(it&&it.charges&&it.charges.enabled&&(parseInt(it.charges.max)||0)>0);}
 // ═════════ Battle tab: one place to run a fight. Uses the sheet's own HP, slots, points, feature uses, attacks and DCs. ═════════
-var _BT_KEYS=["hpc","hpt","hpDmg","ds","df","slotExp","spellPtsUsed","feat","fts","spec","exploitDiceExp","hdExp","inv","attuned_inv","exhaustion","battle"];
+var _BT_KEYS=["hpc","hpt","hpDmg","ds","df","slotExp","spellPtsUsed","feat","fts","spec","exploitDiceExp","hdExp","inv","attuned_inv","bags","exhaustion","battle"];
 var _BT_UNDO=[];
 var _BT_DTYPES=["Acid","Bludgeoning","Cold","Fire","Force","Lightning","Necrotic","Piercing","Poison","Psychic","Radiant","Slashing","Thunder"];
 var _BT_CONDS={Blinded:"Can’t see. Attacks against you have advantage; your attacks have disadvantage.",Charmed:"Can’t attack the charmer; the charmer has advantage on social checks with you.",Deafened:"Can’t hear; fails checks that need hearing.",Frightened:"Disadvantage on checks and attacks while the source is in sight; can’t move closer to it.",Grappled:"Speed 0.",Incapacitated:"No actions or reactions.",Invisible:"Your attacks have advantage; attacks against you have disadvantage.",Paralyzed:"Incapacitated, can’t move or speak. Fails STR/DEX saves. Hits within 5 ft are crits.",Petrified:"Turned to stone. Incapacitated, resistant to all damage, fails STR/DEX saves.",Poisoned:"Disadvantage on attack rolls and ability checks.",Prone:"Disadvantage on attacks. Melee attacks against you have advantage, ranged have disadvantage.",Restrained:"Speed 0. Disadvantage on attacks and DEX saves; attacks against you have advantage.",Stunned:"Incapacitated, fails STR/DEX saves; attacks against you have advantage.",Unconscious:"Incapacitated, prone, drops what it holds. Fails STR/DEX saves; hits within 5 ft are crits."};
@@ -17958,17 +18054,21 @@ function BattlePage({c,s}){
   })();
   const sdiceAuto=sdiceBase?(sdiceBase+(upExtra?"+"+upExtra:"")):(upExtra||"");
   const [cwarn,setCwarn]=React.useState(null);
-  const doCast=function(force){
-    if(!selSp)return;if(force!==true&&selSp.conc&&b.conc&&b.conc!==selSp.nm){setCwarn({x:b.conc,y:selSp.nm});return;}var how=castUsing,lvl=castLvl,cost="";snap();var nb=cp();
+  const [mwarn,setMwarn]=React.useState(null);
+  const doCast=function(force,mforce){
+    if(!selSp)return;if(force!==true&&selSp.conc&&b.conc&&b.conc!==selSp.nm){setCwarn({x:b.conc,y:selSp.nm});return;}
+    var mi0=selSp.mx?null:_matInfo(selSp),mc0=mi0?_matCover(c,mi0):null;if(mc0&&!mc0.ok&&mforce!==true){setMwarn({sp:selSp.nm,why:mc0.why});return;}var how=castUsing,lvl=castLvl,cost="";snap();var nb=cp();
     if(how[0]==="s"){lvl=+how.slice(1);if(slotLeft(lvl)<1){setMsg("No "+_btOrd(lvl)+"-level slots left.");_BT_UNDO.pop();return;}spendSlot(lvl,nb);cost=_btOrd(lvl)+"-level slot";}
     else if(how==="p"){var cst=costOf(castLvl);if(ptsLeft<cst){setMsg("Not enough spell points.");_BT_UNDO.pop();return;}spendPts(cst,nb);cost=cst+" spell points";}
     else if(how==="rit")cost="ritual";
     var mm=Object.keys(bs.mm).filter(function(k){return bs.mm[k];}),mmCost=0;
     mm.forEach(function(n){var m=mmAll.find(function(x){return x.n===n;});if(m)mmCost+=mmC(m,lvl);});
     if(mmCost){if(ptsLeft<mmCost){setMsg("Not enough sorcery points for that metamagic ("+mmCost+" needed, "+ptsLeft+" left).");_BT_UNDO.pop();return;}spendPts(mmCost,nb);}
+    var matTxt="",matLine=null;if(mc0&&mc0.ok){if(mi0.cons){var cs=_matConsume(c,mc0.it,mi0.min);if(cs){s(cs.k,cs.v);matTxt=" Consumed "+cs.label+" ("+cs.left+").";matLine="Consumed "+cs.label+" \u2014 "+cs.left;}}}else if(mc0){matTxt=" Cast without the material ("+mc0.why+").";}
     var dropped="";if(selSp.conc){if(nb.conc&&nb.conc!==selSp.nm)dropped=nb.conc;nb.conc=selSp.nm;}
     if(nb.round){if(bs.mm.Quickened||/bonus/i.test(selSp.ti||""))nb.turn.b=true;else if(/reaction/i.test(selSp.ti||""))nb.turn.r=true;else if(/action/i.test(selSp.ti||"")||!selSp.ti)nb.turn.a=true;}
     var txt="Cast "+selSp.nm+(lvl>selLv?" at "+_btOrd(lvl)+" level (upcast)":"")+(cost?" using "+cost:"")+(mm.length?" with "+mm.join(", ")+" ("+mmCost+" SP)":"")+"."+(selSp.conc?" Concentrating"+(dropped?" (ended "+dropped+")":"")+".":"");
+    txt+=matTxt;
     var k=_btSpellKind(selSp),sc=scFor(selSp),extra="",crit=false,phase="done",big="✓";
     if(k.atk&&sc){var r=_btD20m(_btAutoAdv(b.cond,bs.sadv).adv,"spl",sc.nm,_clsAtkVal(c,sc)),bon=r.bon,tt=r.v+bon;crit=r.v===20;big=tt;pop(tt,selSp.nm+" spell attack (d20 "+r.v+(bon?(bon>=0?"+":"-")+Math.abs(bon):"")+")",crit,r.v===1);extra=" Spell attack: "+tt+(crit?" – critical!":r.v===1?" – natural 1, miss":"")+" (d20 "+r.s+" "+_btSgn(bon)+")";phase=crit?"hit":r.v===1?"miss":"await";}
     else if(k.save&&sc){big="DC "+_spDC(c,sc);extra=" Targets make a "+k.save+" save, DC "+_spDC(c,sc)+".";phase=sdiceAuto?"hit":"done";}
@@ -17976,6 +18076,7 @@ function BattlePage({c,s}){
     logTo(nb,"spell",txt+extra);save(nb);setLast({kind:"spell",sp:bs.spell,big:big,line:txt+extra,crit:crit,phase:phase});setBs({mm:{}});
     var sp1=[];if(how[0]==="s")sp1.push("1 "+_btOrd(lvl)+"-level spell slot used \u2014 "+Math.max(0,slotLeft(lvl)-1)+" of "+slotMax(lvl)+" left");
     var ptsSpent=(how==="p"?costOf(castLvl):0)+mmCost;if(ptsSpent)sp1.push(ptsSpent+" sorcery point"+(ptsSpent===1?"":"s")+" used \u2014 "+Math.max(0,ptsLeft-ptsSpent)+" of "+ptsMax+" left");
+    if(matLine)sp1.push(matLine);
     if(sp1.length)showSpend(sp1);
   };
   const scSel=function(){var l=c.spellClasses||[];return l.find(function(x){return x.nm&&x.nm===bs.sacls;})||null;};
@@ -18248,6 +18349,10 @@ function BattlePage({c,s}){
       <div style={{fontFamily:"var(--sc)",fontSize:20,fontWeight:700,marginBottom:8}}>Breaking concentration</div>
       <div style={{fontSize:16,marginBottom:14}}>You are concentrating on <b>{cwarn.x}</b>. Casting <b>{cwarn.y}</b> will end it.</div>
       <div className="brow" style={{justifyContent:"center"}}><button className="bbtn" data-play="1" onClick={function(){setCwarn(null);doCast(true);}}><b>Cast anyway</b></button><button className="bbtn" data-play="1" onClick={function(){setCwarn(null);}}>Cancel</button></div></div></div>,document.body)}
+    {mwarn&&ReactDOM.createPortal(<div role="alertdialog" aria-modal="true" aria-label="Spell material missing" className="bt-pop" data-play="1" style={{zIndex:99993}}><div className="bt-popc" data-play="1" style={{maxWidth:420,textAlign:"center"}}>
+      <div style={{fontFamily:"var(--sc)",fontSize:20,fontWeight:700,marginBottom:8}}>Material component missing</div>
+      <div style={{fontSize:16,marginBottom:14}}><b>{mwarn.sp}</b> needs a material you do not have in your inventory. <span className="small muted">{mwarn.why}</span></div>
+      <div className="brow" style={{justifyContent:"center"}}><button className="bbtn" data-play="1" onClick={function(){setMwarn(null);doCast(true,true);}}><b>Cast anyway</b></button><button className="bbtn" data-play="1" onClick={function(){setMwarn(null);}}>Cancel</button></div></div></div>,document.body)}
     {bs.spend&&<div className="bt-spend" role="status" aria-live="assertive" onClick={function(){setBs({spend:null});}}><div className="bt-spend-h">Spent</div>{bs.spend.lines.map(function(l,i){return <div key={i} className="bt-spend-l">{l}</div>;})}</div>}
     {bs.toast&&<div className="bt-toast" role="status" onClick={function(){setBs({toast:""});}}>{bs.toast}</div>}
     {bs.info&&<div role="dialog" aria-modal="true" aria-label={bs.info.nm} className="bt-pop" onClick={function(e){if(e.target===e.currentTarget)setBs({info:null});}}>
@@ -20232,11 +20337,53 @@ function AvatarEditor({src,x0,y0,sc0,onDone,onCancel}){
       </div>
     </div>,document.body);
 }
+// ─── Game clock in the top bar: in-world date and time, with a small sun/moon dial ───
+function GcDial({h,mi}){
+  var x=h+mi/60,day=x>=6&&x<18,p=day?(x-6)/12:((x>=18?x-18:x+6)/12),a=Math.PI*(1-p),cx=20,cy=19,r=14,px=cx+r*Math.cos(a),py=cy-r*Math.sin(a);
+  return <svg width="40" height="24" viewBox="0 0 40 24" aria-hidden="true">
+    <path d="M6 19 A14 14 0 0 1 34 19" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.3" strokeDasharray="2 3" />
+    <line x1="3" y1="19" x2="37" y2="19" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
+    {day?<circle cx={px} cy={py} r="4.6" fill="#d9a21b" />:<g><circle cx={px} cy={py} r="4.6" fill="currentColor" fillOpacity="0.75" /><circle cx={px+2} cy={py-1.4} r="3.9" fill="var(--desk)" /></g>}
+  </svg>;
+}
+function GameClock({c,s,go}){
+  const [open,setOpen]=React.useState(false);
+  const host=document.getElementById("game-clock");
+  React.useEffect(function(){
+    if(!open)return;
+    var f=function(e){if(host&&!host.contains(e.target))setOpen(false);};
+    document.addEventListener("pointerdown",f);return function(){document.removeEventListener("pointerdown",f);};
+  },[open]);
+  if(!host)return null;
+  var fol=(window.__syncLive&&window.__syncLive()&&c.dmCal&&c.dmCal.cfg)?c.dmCal:null,src=fol||c.cal;
+  var cfg=_calCfg({cal:src}),now=calNorm(cfg,Object.assign({y:1492,p:cfg.periods[0].id,d:1,h:8,mi:0},(src&&src.now)||{}));
+  var adv=function(m){s("cal",function(prev){return Object.assign({},prev||{},{now:calAdd(cfg,now,m)});});};
+  var dawn=function(){var t=now.h*60+(now.mi||0);adv(t<360?360-t:1440-t+360);};
+  var ro=!!fol;
+  return ReactDOM.createPortal(<React.Fragment>
+    <button type="button" className="gc-btn" aria-haspopup={ro?undefined:"true"} aria-expanded={ro?undefined:open} title={ro?"In-world date and time, set by your DM":"In-world date and time. Tap to change it"} onClick={function(){if(!ro)setOpen(!open);}} style={ro?{cursor:"default"}:undefined}>
+      <GcDial h={now.h} mi={now.mi||0} />
+      <span className="gc-d">{calFmt(cfg,now)}</span>
+      <span className="gc-t">{calTime(now)}</span>
+      {ro&&<span aria-hidden="true" style={{fontSize:11,opacity:0.6}}>DM</span>}
+    </button>
+    {open&&!ro&&<div className="gc-panel" role="group" aria-label="Change the in-world time">
+      <div style={{width:"100%",fontFamily:"var(--serif)",fontSize:13,color:"var(--ink-2)"}}>{calFmt(cfg,now,true)} · {calTime(now)}</div>
+      <button type="button" onClick={function(){adv(-10);}}>−10 min</button>
+      <button type="button" onClick={function(){adv(10);}}>+10 min</button>
+      <button type="button" onClick={function(){adv(60);}}>+1 hour</button>
+      <button type="button" onClick={function(){adv(480);}}>+8 hours</button>
+      <button type="button" onClick={dawn}>Next dawn</button>
+      <button type="button" onClick={function(){adv(1440);}}>+1 day</button>
+      <button type="button" onClick={function(){setOpen(false);go();}}>Calendar…</button>
+    </div>}
+  </React.Fragment>,host);
+}
 function App(){
   const [pg,setPg]=useState(0);
   const [c,setC]=useState(init());
   const [,setSortTick]=useState(0);
-  window.__forceRender=function(){setSortTick(function(x){return x+1;});};
+  window.__forceRender=function(){setSortTick(function(x){return x+1;});};window.__matChar=c;
   const s=(k,v)=>setC(function(prev){const nv=typeof v==="function"?v(prev[k]):v;if(typeof v==="function"&&nv===prev[k])return prev;const next={...prev,[k]:nv};if(window.__characterAutoSave)setTimeout(function(){window.__characterAutoSave(next);},100);return next;});
   const [hiddenTabs,setHiddenTabs]=useState(function(){try{var h=JSON.parse(localStorage.getItem('_ht'));return Array.isArray(h)?h:[];}catch(e){return [];}});
   const [showTabMgr,setShowTabMgr]=useState(false);
@@ -20432,6 +20579,7 @@ function App(){
       <FeatRollAsk />
       <RmLinkWatch c={c} s={s} />
       <FxSync c={c} s={s} />
+      <GameClock c={c} s={s} go={function(){setPg(PAGES.findIndex(function(p){return p.label==="Journal";}));}} />
       {(c.battle&&c.battle.initAsk)?<BtInitPrompt c={c} s={s} go={function(){setPg(PAGES.findIndex(function(p){return p.label==="Battle";}));}} />:null}
       {lrToast&&ReactDOM.createPortal(<div onClick={function(){setLrToast(null);}} style={{position:"fixed",top:((document.getElementById("save-bar")||{}).offsetHeight||48)+8,left:"50%",transform:"translateX(-50%)",zIndex:100002,maxWidth:"min(92vw,560px)",boxSizing:"border-box",background:"linear-gradient(145deg,var(--paper),var(--paper))",border:"1px solid rgba(var(--ink-rgb),0.7)",borderRadius:3,padding:"8px 14px",fontFamily:"var(--serif)",fontSize:14,color:"var(--gold-l)",boxShadow:"0 4px 20px rgba(0,0,0,.7)",cursor:"pointer"}}>⏳ {lrToast}</div>,document.body)}
       {confirmState.open&&<ConfirmModal
@@ -20552,7 +20700,7 @@ function App(){
 
 const _root=ReactDOM.createRoot(document.getElementById("root"));_root.render(React.createElement(App));
 </script>
-<div style="text-align:center;padding:18px 0 10px;font-family:var(--sc);font-size:12px;letter-spacing:0.2px;color:rgba(var(--ink-rgb),0.84);user-select:none">D&D 5e Character Record (Paper) · v1.81.0</div>
+<div style="text-align:center;padding:18px 0 10px;font-family:var(--sc);font-size:12px;letter-spacing:0.2px;color:rgba(var(--ink-rgb),0.84);user-select:none">D&D 5e Character Record (Paper) · v1.85.0</div>
 
 </script>
 <script>
