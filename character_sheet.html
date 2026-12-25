@@ -6046,7 +6046,7 @@ function Page2({c,s}){
                   <td colSpan={6} style={{padding:"2px 4px 6px"}}>
                     <JStk name={it.nm} /><div><MdField ro={!isEdI("att-"+i,it)} value={it.desc||""} onChange={e=>{const a=[...(c.attuned_inv||[])];a[i]={...a[i],desc:e.target.value};s("attuned_inv",a);}} placeholder="Item description..."
                       style={{width:"100%",background:"transparent",border:"none",color:"rgba(var(--ink-rgb),0.88)",fontFamily:"var(--serif)",fontSize:13,lineHeight:1.5,outline:"none",padding:"2px 4px"}} /></div>
-                    <ChargeTracker it={it} onUpdate={function(ch){const a=[...(c.attuned_inv||[])];a[i]={...a[i],charges:ch||undefined};s("attuned_inv",a);}} /><MatFields it={it} onSet={function(k,v){const a=[...(c.attuned_inv||[])];a[i]={...a[i],[k]:v};s("attuned_inv",a);}} />
+                    <ChargeTracker it={it} onUpdate={function(ch){const a=[...(c.attuned_inv||[])];a[i]={...a[i],charges:ch||undefined};s("attuned_inv",a);}} /><MatFields it={it} onSet={function(p){s("attuned_inv",function(prev){const a=[...(prev||[])];a[i]={...a[i],...p};return a;});}} />
                   </td>
                 </tr>
                 ]
@@ -6119,7 +6119,7 @@ function Page2({c,s}){
                   <td colSpan={6} style={{padding:"2px 4px 6px"}}>
                     <JStk name={it.nm} /><div><MdField ro={!isEdI("inv-"+i,it)} value={it.desc||""} onChange={e=>ui("inv",i,"desc",e.target.value)} placeholder="Item description..."
                       style={{width:"100%",background:"transparent",border:"none",color:"rgba(var(--ink-rgb),0.88)",fontFamily:"var(--serif)",fontSize:13,lineHeight:1.5,outline:"none",padding:"2px 4px"}} /></div>
-                    <ChargeTracker it={it} onUpdate={function(ch){ui("inv",i,"charges",ch||undefined);}} /><MatFields it={it} onSet={function(k,v){ui("inv",i,k,v);}} />
+                    <ChargeTracker it={it} onUpdate={function(ch){ui("inv",i,"charges",ch||undefined);}} /><MatFields it={it} onSet={function(p){s("inv",function(prev){const a=[...prev];a[i]={...a[i],...p};return a;});}} />
                   </td>
                 </tr>
               ]
@@ -6269,7 +6269,7 @@ function Page2({c,s}){
                       <td colSpan={6} style={{padding:"2px 4px 6px"}}>
                         <JStk name={it.nm} /><div><MdField ro={!isEdI("bag"+bag.id+"-"+i,it)} value={it.desc||""} onChange={e=>{const a=[...bagInv];a[i]={...a[i],desc:e.target.value};s("bags",bags.map(b=>b.id===bag.id?{...b,inv:a}:b));}} placeholder="Item description..."
                           style={{width:"100%",background:"transparent",border:"none",color:"rgba(var(--ink-rgb),0.88)",fontFamily:"var(--serif)",fontSize:13,lineHeight:1.5,outline:"none",padding:"2px 4px"}} /></div>
-                        <ChargeTracker it={it} onUpdate={function(ch){const a=[...bagInv];a[i]={...a[i],charges:ch||undefined};s("bags",bags.map(b=>b.id===bag.id?{...b,inv:a}:b));}} /><MatFields it={it} onSet={function(k,v){const a=[...bagInv];a[i]={...a[i],[k]:v};s("bags",bags.map(b=>b.id===bag.id?{...b,inv:a}:b));}} />
+                        <ChargeTracker it={it} onUpdate={function(ch){const a=[...bagInv];a[i]={...a[i],charges:ch||undefined};s("bags",bags.map(b=>b.id===bag.id?{...b,inv:a}:b));}} /><MatFields it={it} onSet={function(p){s("bags",function(prev){return prev.map(function(b){if(b.id!==bag.id)return b;const a=[...(b.inv||[])];a[i]={...a[i],...p};return {...b,inv:a};});});}} />
                       </td>
                     </tr>
                     ]
@@ -11549,14 +11549,56 @@ function SpellMatCtl({sp,c,onSet,ro}){
     <input aria-label="Material tag override" placeholder={"tag ("+mi.tag+")"} value={sp.mt||""} style={inp} onChange={function(e){onSet("mt",e.target.value||undefined);}} />
   </div>;
 }
+function _matGroups(c){
+  var by={};if(!c)return by;
+  for(var l=0;l<=9;l++)((c.sp||{})[l]||[]).forEach(function(sp){
+    var mi=_matInfo(sp);if(!mi||!mi.tag)return;
+    var g=by[mi.tag]||(by[mi.tag]={tag:mi.tag,min:0,sps:[]});
+    if((mi.min||0)>g.min)g.min=mi.min||0;
+    g.sps.push({nm:sp.nm,min:mi.min,cons:mi.cons,mx:!!sp.mx});
+  });
+  return by;
+}
 function MatFields({it,onSet}){
-  var inp={fontFamily:"var(--serif)",fontSize:12,padding:"2px 4px",border:"1px solid rgba(var(--ink-rgb),0.3)",borderRadius:4,background:"transparent",color:"inherit"};
-  return <div data-play="1" style={{display:"flex",flexWrap:"wrap",gap:8,alignItems:"center",marginTop:4,fontFamily:"var(--sc)",fontSize:11,letterSpacing:0.2,textTransform:"none"}}>
-    <span className="muted">Spell material</span>
-    <input style={Object.assign({width:170},inp)} placeholder="tags, e.g. diamond, diamond dust" aria-label="Spell material tags" value={it.mt||""} onChange={function(e){onSet("mt",e.target.value);}} />
-    <span className="muted">{it.mp?"Pool (gp)":"Value each (gp)"}</span>
-    <input style={Object.assign({width:70},inp)} inputMode="decimal" aria-label="Material value in gp" value={it.mv||""} onChange={function(e){onSet("mv",e.target.value);}} />
-    <label style={{display:"inline-flex",gap:4,alignItems:"center"}}><input type="checkbox" checked={!!it.mp} onChange={function(e){onSet("mp",e.target.checked?true:undefined);}} /> Pool</label>
+  var c=window.__matChar,on=!!(it.mo||(it.mt||"").trim());
+  var box={marginTop:8,padding:"6px 10px",boxSizing:"border-box",width:"fit-content",maxWidth:"min(300px, calc(var(--vw,100vw) - 190px))",background:"rgba(var(--ink-rgb),0.07)",border:"1px solid rgba(var(--ink-rgb),0.21)",borderRadius:2,fontFamily:"var(--sc)",fontSize:11,letterSpacing:0.2,textTransform:"none"};
+  var inp={fontFamily:"var(--serif)",fontSize:13,padding:"2px 4px",border:"none",borderBottom:"1px solid rgba(var(--ink-rgb),0.42)",borderRadius:0,background:"transparent",color:"inherit",outline:"none"};
+  var chip={cursor:"pointer",fontFamily:"var(--sc)",fontSize:10,letterSpacing:0.2,textTransform:"none",border:"1px solid rgba(var(--ink-rgb),0.21)",padding:"2px 8px",borderRadius:2,userSelect:"none"};
+  if(!on)return <div data-play="1" style={{marginTop:6,display:"inline-flex",marginLeft:6}}><span role="button" tabIndex={0} style={Object.assign({color:"rgba(var(--ink-rgb),0.84)"},chip)} onClick={function(){onSet({mo:true});}}>+ Spell Material</span></div>;
+  var tags=(it.mt||"").toLowerCase().split(",").map(function(x){return x.trim();}).filter(Boolean);
+  var groups=_matGroups(c),gl=Object.keys(groups).map(function(k){return groups[k];});
+  var rel=[];tags.forEach(function(t){if(groups[t])groups[t].sps.forEach(function(x){rel.push(x);});});
+  var val=parseFloat(it.mv);
+  return <div data-play="1" style={box}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:4}}>
+      <span style={{color:"rgba(var(--ink-rgb),0.88)"}}>Spell material</span>
+      <span role="button" tabIndex={0} title="Remove spell material" aria-label="Remove spell material" style={{cursor:"pointer",color:"rgba(var(--ink-rgb),0.7)",padding:"0 4px"}} onClick={function(){onSet({mo:undefined,mt:undefined,mv:undefined,mp:undefined});}}>×</span>
+    </div>
+    <div style={{display:"flex",flexWrap:"wrap",gap:10,alignItems:"flex-end"}}>
+      <label style={{display:"flex",flexDirection:"column",gap:2}}><span style={{fontSize:9}}>Tags</span>
+        <input style={Object.assign({width:150},inp)} placeholder="e.g. diamond, diamond dust" aria-label="Spell material tags" value={it.mt||""} onChange={function(e){onSet({mt:e.target.value});}} /></label>
+      <label style={{display:"flex",flexDirection:"column",gap:2}}><span style={{fontSize:9}}>{it.mp?"Pool (gp)":"Value each (gp)"}</span>
+        <input style={Object.assign({width:70},inp)} inputMode="decimal" aria-label="Material value in gp" value={it.mv||""} onChange={function(e){onSet({mv:e.target.value});}} /></label>
+      <label style={{display:"inline-flex",gap:4,alignItems:"center",paddingBottom:2}}><input type="checkbox" checked={!!it.mp} onChange={function(e){onSet({mp:e.target.checked?true:undefined});}} /> Pool</label>
+    </div>
+    {rel.length>0&&<div style={{marginTop:6}}>
+      <div style={{fontSize:9,marginBottom:3,color:"rgba(var(--ink-rgb),0.8)"}}>Used by</div>
+      <div style={{display:"flex",flexWrap:"wrap",gap:5}}>{rel.map(function(x,k){
+        var ok=x.min==null||(!isNaN(val)&&val>=x.min);
+        return <span key={k} title={ok?"This item is enough":"Value is lower than "+x.min+" gp"} style={{fontFamily:"var(--serif)",fontSize:12,padding:"1px 7px",borderRadius:2,border:"1px solid "+(ok?"var(--grn)":"var(--red)"),color:ok?"var(--grn)":"var(--red)"}}>{x.nm}{x.min?" "+x.min+"+":""}{x.cons?" ✕":""}</span>;
+      })}</div>
+    </div>}
+    {tags.length>0&&rel.length===0&&<div style={{marginTop:6,fontFamily:"var(--serif)",fontSize:12,color:"rgba(var(--ink-rgb),0.7)"}}>No known spell uses this tag.</div>}
+    {gl.length>0&&<div style={{marginTop:6}}>
+      <div style={{fontSize:9,marginBottom:3,color:"rgba(var(--ink-rgb),0.8)"}}>Materials of your spells (tap to use)</div>
+      <div style={{display:"flex",flexWrap:"wrap",gap:5}}>{gl.map(function(g){
+        var has=tags.indexOf(g.tag)>=0;
+        return <span key={g.tag} role="button" tabIndex={0} title={g.sps.map(function(x){return x.nm+(x.min?" ("+x.min+"+ gp)":"");}).join(", ")} style={Object.assign({},chip,{color:has?"var(--grn)":"rgba(var(--ink-rgb),0.84)",borderColor:has?"var(--grn)":"rgba(var(--ink-rgb),0.21)"})} onClick={function(){
+          var nt=has?tags.filter(function(t){return t!==g.tag;}):tags.concat([g.tag]);
+          var p={mt:nt.join(", ")};if(!has&&(!it.mv||(parseFloat(it.mv)||0)<g.min)&&!it.mp)p.mv=g.min?""+g.min:it.mv;
+          onSet(p);}}>{g.tag}{g.min?" "+g.min+"+":""}</span>;
+      })}</div>
+    </div>}
   </div>;
 }
 function ItemNameInput({value, onChange, onAutofill, placeholder, style}){
@@ -11566,6 +11608,7 @@ function ItemNameInput({value, onChange, onAutofill, placeholder, style}){
   const [apiLoading,setApiLoading]=React.useState(false);
   const [rect,setRect]=React.useState(null); // input bounding rect for fixed dropdown
   const pickingRef=React.useRef(false);
+  const pickedRef=React.useRef(false); // after a pick, stay closed until the person types again
   const debounceRef=React.useRef(null);
   const inputRef=React.useRef(null);
 
@@ -11632,6 +11675,7 @@ function ItemNameInput({value, onChange, onAutofill, placeholder, style}){
 
   function applyItem(it){
     pickingRef.current=false;
+    pickedRef.current=true;
     setOpen(false);
     onAutofill(it);
   }
@@ -11643,8 +11687,8 @@ function ItemNameInput({value, onChange, onAutofill, placeholder, style}){
       <input
         ref={inputRef}
         value={value||""}
-        onChange={onChange}
-        onFocus={function(){updateRect();setOpen(true);}}
+        onChange={function(e){pickedRef.current=false;setOpen(true);onChange(e);}}
+        onFocus={function(){updateRect();if(!pickedRef.current)setOpen(true);}}
         onBlur={function(){if(!pickingRef.current) setOpen(false);}}
         placeholder={placeholder}
         style={style}
@@ -11658,7 +11702,7 @@ function ItemNameInput({value, onChange, onAutofill, placeholder, style}){
           {suggestions.map(function(it,idx){
             return (
               <div key={it.name+idx}
-                onClick={function(){applyItem(it);}}
+                onClick={function(e){e.preventDefault();e.stopPropagation();applyItem(it);}}
                 style={{padding:"6px 10px",cursor:"pointer",borderBottom:"1px solid rgba(var(--ink-rgb),0.112)",display:"flex",alignItems:"baseline",gap:8}}
               >
                 <span style={{fontFamily:"var(--serif)",fontSize:13,color:"var(--gold-l)",fontWeight:600,flex:1}}>{it.name}</span>
@@ -20700,7 +20744,7 @@ function App(){
 
 const _root=ReactDOM.createRoot(document.getElementById("root"));_root.render(React.createElement(App));
 </script>
-<div style="text-align:center;padding:18px 0 10px;font-family:var(--sc);font-size:12px;letter-spacing:0.2px;color:rgba(var(--ink-rgb),0.84);user-select:none">D&D 5e Character Record (Paper) · v1.85.0</div>
+<div style="text-align:center;padding:18px 0 10px;font-family:var(--sc);font-size:12px;letter-spacing:0.2px;color:rgba(var(--ink-rgb),0.84);user-select:none">D&D 5e Character Record (Paper) · v1.87.0</div>
 
 </script>
 <script>
